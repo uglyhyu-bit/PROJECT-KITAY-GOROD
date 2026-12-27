@@ -178,7 +178,7 @@ function makeNpc(name,x,z,shirt,hairColor,pants,style="long"){
     sphere(g,0,1.93,-.02,.23,.09,.22,hairColor,10);
   }
   sphere(g,0,1.67,.205,.15,.05,.025,0xe9b7a0,10);
-  for(const ex of [-.085,.085) sphere(g,ex,1.7,.208,.024,.024,.018,0x292526,8);
+  for(const ex of [-.085,.085]) sphere(g,ex,1.7,.208,.024,.024,.018,0x292526,8);
   for(const side of [-1,1]){
     const arm=cylinder(g,side*.36,.98,0,.09,.105,.7,shirt,9);
     arm.rotation.z=side*.28;

@@ -1,3 +1,4 @@
+// Engine: tiny-voca-ru browser ONNX, first-load cached locally.
 let worker = null;
 let audioContext = null;
 let readyPromise = null;

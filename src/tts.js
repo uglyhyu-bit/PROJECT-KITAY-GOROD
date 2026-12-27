@@ -13,23 +13,60 @@ export function initTTS(onStatus) {
   if (readyPromise) return readyPromise;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return Promise.reject(new Error("Браузер не поддерживает Web Audio"));
-  audioContext = new AudioContextClass();
-  worker = new Worker(new URL("../tts/worker.js", import.meta.url));
+
+  try {
+    audioContext = new AudioContextClass();
+    worker = new Worker(new URL("../tts/worker.js", import.meta.url));
+  } catch (error) {
+    worker = null;
+    audioContext = null;
+    return Promise.reject(error);
+  }
+
   readyPromise = new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error("Превышено время загрузки голосовой модели")), 180000);
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(timeout);
+      if (worker) {
+        worker.onmessage = null;
+        worker.onerror = null;
+        worker.terminate();
+      }
+      worker = null;
+      if (audioContext) {
+        const context = audioContext;
+        audioContext = null;
+        context.close().catch(() => {});
+      }
+      readyPromise = null;
+    };
+    const fail = error => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(error instanceof Error ? error : new Error(String(error)));
+    };
+    const timeout = setTimeout(() => fail(new Error("Превышено время загрузки голосовой модели")), 180000);
+
     worker.onmessage = async ({ data }) => {
       if (data.type === "status") {
         statusHandler(data.progress == null ? data.text : data.text + " · " + Math.round(data.progress * 100) + "%");
         return;
       }
       if (data.type === "ready") {
-        clearTimeout(timeout);
-        const list = (data.voices || []).map(v => String(v).toUpperCase());
-        voices.female = Math.max(0, list.indexOf("F"));
-        voices.male = Math.max(0, list.indexOf("M"));
-        try { await audioContext.resume(); } catch (_) {}
-        statusHandler("Голоса готовы");
-        resolve(true);
+        if (settled) return;
+        try {
+          const list = (data.voices || []).map(v => String(v).toUpperCase());
+          voices.female = Math.max(0, list.indexOf("F"));
+          voices.male = Math.max(0, list.indexOf("M"));
+          await audioContext.resume();
+          settled = true;
+          clearTimeout(timeout);
+          statusHandler("Голоса готовы");
+          resolve(true);
+        } catch (error) {
+          fail(error);
+        }
         return;
       }
       if (data.type === "error") {
@@ -37,9 +74,8 @@ export function initTTS(onStatus) {
         if (job) {
           pending.delete(data.id);
           job.reject(new Error(data.message || "Ошибка синтеза речи"));
-        } else if (readyPromise) {
-          clearTimeout(timeout);
-          reject(new Error(data.message || "Не удалось загрузить голосовую модель"));
+        } else if (!settled) {
+          fail(new Error(data.message || "Не удалось загрузить голосовую модель"));
         }
         return;
       }
@@ -66,11 +102,12 @@ export function initTTS(onStatus) {
         }
       }
     };
-    worker.onerror = event => {
-      clearTimeout(timeout);
-      reject(new Error(event.message || "Ошибка голосового движка"));
-    };
-    worker.postMessage({ type: "load" });
+    worker.onerror = event => fail(new Error(event.message || "Ошибка голосового движка"));
+    try {
+      worker.postMessage({ type: "load" });
+    } catch (error) {
+      fail(error);
+    }
   });
   return readyPromise;
 }
@@ -96,5 +133,10 @@ export function stopTTS() {
   if (currentSource) {
     try { currentSource.stop(); } catch (_) {}
     currentSource = null;
+  }
+  for (const [id, job] of pending) {
+    try { worker?.postMessage({ type: "cancel", id }); } catch (_) {}
+    pending.delete(id);
+    job.resolve();
   }
 }

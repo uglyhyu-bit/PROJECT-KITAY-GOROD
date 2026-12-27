@@ -622,13 +622,7 @@ function animate(){
     near.style.display=(closest||target)?"block":"none";
     if(closest) near.textContent="ПОГОВОРИТЬ · "+closest.name;
     else if(target) near.textContent="ОСМОТРЕТЬ · "+target.name;
-    for(const npc of npcList){
-      const distance=camera.position.distanceTo(npc.group.position);
-      const distanceEl=$(npc.name.toLowerCase()+"-distance");
-      if(distanceEl) distanceEl.textContent=distance<3.8?"РЯДОМ":Math.round(distance)+" м";
-      const row=$(npc.name.toLowerCase()+"-row");
-      if(row) row.classList.toggle("active",distance<3.8);
-    }
+
   }
   drawMinimap();
   if(insideLocation){near.style.display="block";near.textContent="ВЫЙТИ НАРУЖУ";}

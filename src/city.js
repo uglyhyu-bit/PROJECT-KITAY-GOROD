@@ -30,9 +30,9 @@ function surfaceTexture(kind) {
   surfaceMaps.set(kind,texture); return texture;
 }
 
-  const mat = (color, roughness=.88) => {
-    const key=color+":"+roughness;
-    if(!mats.has(key)) mats.set(key,new THREE.MeshStandardMaterial({color,roughness}));
+  const mat = (color, roughness=.88, surface=null) => {
+    const key=color+":"+roughness+":"+(surface||"");
+    if(!mats.has(key)) mats.set(key,new THREE.MeshStandardMaterial({color,roughness,map:surface?surfaceTexture(surface):null,bumpMap:surface?surfaceTexture(surface):null,bumpScale:surface ? 0.035 : 0}));
     return mats.get(key);
   };
   const box=(x,y,z,w,h,d,color,opts={})=>{

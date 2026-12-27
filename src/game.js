@@ -165,6 +165,27 @@ bag.rotation.z=-.2;
 const hair=sphere(body,0,1.79,-.08,.25,.24,.25,0x30231f,12);
 hair.rotation.x=.15;
 
+function addFaceDetails(group, eyeColor=0x332a28){
+  const eyes=[];
+  for(const x of [-.085,.085]){
+    const white=sphere(group,x,1.68,.215,.035,.027,.018,0xf5eee8,8);
+    const iris=sphere(group,x,1.68,.232,.014,.019,.009,eyeColor,8);
+    eyes.push(white,iris);
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(.07,.012,.018),mat(0x392b27));
+    brow.position.set(x,1.735,.218); brow.rotation.z=x*.7; group.add(brow);
+  }
+  sphere(group,0,1.595,.222,.045,.009,.009,0x9b5555,8);
+  group.userData.eyeMeshes=eyes;
+}
+function localDetail(group,x,y,z,w,h,d,color){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));
+  mesh.position.set(x,y,z); mesh.castShadow=true; group.add(mesh); return mesh;
+}
+addFaceDetails(body,0x4a342c);
+localDetail(body,0,.98,.18,.16,.07,.035,0x394252);
+localDetail(body,0,.83,.19,.018,.25,.025,0x9aa8b8);
+
+
 // Два дополнительных персонажа. Это самостоятельные NPC с отдельными точками встречи.
 function makeNpc(name,x,z,shirt,hairColor,pants,style="long"){
   const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
@@ -190,6 +211,34 @@ function makeNpc(name,x,z,shirt,hairColor,pants,style="long"){
 }
 const lera=makeNpc("ЛЕРА",4.2,1.8,0x8c536e,0x4a2b24,0x252b39,"long");
 const danya=makeNpc("ДАНЯ",-4.2,1.8,0x344e68,0x3a3028,0x34363a,"short");
+
+function detailNpcLooks(){
+  // Лера: более заметная причёска, серьги, слой одежды и детали куртки.
+  addFaceDetails(lera.group,0x4b302b);
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.28,.39,.42,12),mat(0x65415f));
+  skirt.position.set(0,.55,0); skirt.castShadow=true; lera.group.add(skirt);
+  for(const side of [-1,1]){
+    sphere(lera.group,side*.245,1.58,.015,.035,.055,.035,0xe5b86d,8);
+    sphere(lera.group,side*.23,1.68,.01,.055,.12,.065,0x4a2b24,8);
+  }
+  localDetail(lera.group,0,1.08,.315,.16,.07,.035,0xc58ba9);
+  localDetail(lera.group,0,.88,.315,.018,.29,.025,0xd4a8bd);
+  // Даня: худи с карманом, шнурками и более короткой стрижкой.
+  addFaceDetails(danya.group,0x302a25);
+  localDetail(danya.group,0,.79,.315,.38,.22,.035,0x263e55);
+  for(const side of [-1,1]){
+    const cord=sphere(danya.group,side*.055,1.15,.326,.012,.11,.012,0xc6d0dc,7);
+    cord.rotation.z=side*.12;
+  }
+  localDetail(danya.group,0,1.23,.31,.23,.08,.04,0x526b84);
+  // Небольшие различия обуви и деталей силуэта.
+  for(const side of [-1,1]){
+    sphere(lera.group,side*.14,.06,.12,.14,.065,.24,0xeee7e8,8);
+    sphere(danya.group,side*.14,.06,.12,.14,.065,.24,0x242a31,8);
+  }
+}
+detailNpcLooks();
+
 
 // Диалоговые сцены: игрок сначала произносит выбранную реплику, затем отвечает NPC
 const dialogue={
@@ -337,13 +386,13 @@ function say(text,rate=1,profile="female",speaker=activeNpc?.name,node=currentNo
     const folder=({НАСТЯ:"nastya",ЛЕРА:"lera",ДАНЯ:"danya"})[speaker];
     const file=voiceAudio[folder]?.[node];
     if(!file){resolve(false);return;}
-    const audio=new Audio(`./audio/${folder}/${file}?v=0.7`);
+    const audio=new Audio(`./audio/${folder}/${file}?v=0.7.1`);
     currentAudio=audio;
     let finished=false;
-    const done=()=>{if(finished)return;finished=true;if(currentAudio===audio)currentAudio=null;resolve(true);};
-    audio.addEventListener("ended",done,{once:true});
-    audio.addEventListener("error",()=>{if(currentAudio===audio)currentAudio=null;resolve(false);},{once:true});
-    audio.play().catch(()=>{if(currentAudio===audio)currentAudio=null;resolve(false);});
+    const done=played=>{if(finished)return;finished=true;if(currentAudio===audio)currentAudio=null;resolve(played);};
+    audio.addEventListener("ended",()=>done(true),{once:true});
+    audio.addEventListener("error",()=>done(false),{once:true});
+    audio.play().catch(()=>done(false));
   });
 }
 function setSpeaker(name){$("speaker").textContent=name;}
@@ -373,7 +422,8 @@ async function showNpc(text){
   speaking=true; lockOptions(true);
   setSpeaker(activeNpc.name);
   line.textContent=text;
-  await say(text,.96,activeNpc.voice || "female",activeNpc.name,currentNode);
+  const played=await say(text,.96,activeNpc.voice || "female",activeNpc.name,currentNode);
+  if(!played) setSpeaker(activeNpc.name+" · НЕТ ЗАПИСИ");
   speaking=false; lockOptions(false);
 }
 async function choose(option,button){
@@ -452,6 +502,14 @@ function animate(){
   body.rotation.y=Math.sin(t*.7)*.035;
   lera.group.position.y=Math.sin(t*1.25+1)*.018;
   danya.group.position.y=Math.sin(t*1.4+2)*.018;
+  lera.group.rotation.y=Math.sin(t*.55+1)*.045;
+  danya.group.rotation.y=Math.sin(t*.48+2)*.035;
+  for(const npc of npcList){
+    const eyes=npc.group.userData.eyeMeshes||[];
+    const phase=(t+(npc.name==="ЛЕРА"?.7:npc.name==="ДАНЯ"?1.4:0))%4.6;
+    const blink=phase>4.42?0.12:1;
+    for(const eye of eyes) eye.scale.y=(eye.geometry.parameters?.radius||.02)*blink;
+  }
   if(started&&!talking){
     const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));

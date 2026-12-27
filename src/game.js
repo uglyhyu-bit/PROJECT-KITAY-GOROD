@@ -507,7 +507,7 @@ function animate(){
   danya.group.rotation.y=Math.sin(t*.48+2)*.035;
   for(const npc of npcList){
     const eyes=npc.group.userData.eyeMeshes||[];
-    const phase=(t+(npc.name==="ЛЕРА"?.7:npc.name==="ДАНЯ"?1.4:0))%4.6;
+    const phase=(t+(npc.name==="ЛЕРА" ? .7 : npc.name==="ДАНЯ" ? 1.4 : 0))%4.6;
     const blink=phase>4.42?0.12:1;
     for(const eye of eyes) eye.scale.y=eye.userData.baseScaleY*blink;
   }

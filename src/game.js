@@ -54,12 +54,40 @@ sun.shadow.camera.top = 38; sun.shadow.camera.bottom = -38;
 scene.add(sun);
 
 const mats = {};
+
+const surfaceMaps = new Map();
+function surfaceTexture(kind) {
+  if(surfaceMaps.has(kind)) return surfaceMaps.get(kind);
+  const canvas=document.createElement("canvas"); canvas.width=256; canvas.height=256;
+  const ctx=canvas.getContext("2d");
+  const base={plaster:"#b8b2a7",brick:"#9b7966",concrete:"#aaa69e",paving:"#bcb6aa",asphalt:"#45494b",grass:"#61734f",wood:"#76543b",metal:"#747b80",roof:"#555b60",tile:"#9b9183"}[kind]||"#aaa69e";
+  ctx.fillStyle=base; ctx.fillRect(0,0,256,256);
+  let seed=kind.split("").reduce((a,ch)=>a+ch.charCodeAt(0),17);
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  if(kind==="brick"){
+    for(let y=0;y<256;y+=24){ctx.strokeStyle="#59483e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();const offset=(Math.floor(y/24)%2)*32;for(let x=offset;x<256;x+=64){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+24);ctx.stroke();}}
+  } else if(kind==="paving"||kind==="tile"){
+    const step=kind==="tile"?32:64;
+    for(let y=0;y<256;y+=step)for(let x=0;x<256;x+=step){const n=(rand()-.5)*18;ctx.fillStyle=`rgba(255,255,255,${.04+n/500})`;ctx.fillRect(x+2,y+2,step-4,step-4);ctx.strokeStyle="rgba(65,62,56,.32)";ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,step-2,step-2);}
+  } else if(kind==="wood"){
+    for(let y=0;y<256;y+=32){ctx.fillStyle="rgba(35,20,12,.15)";ctx.fillRect(0,y,256,2);for(let x=0;x<256;x+=48){ctx.beginPath();ctx.ellipse(x+rand()*30,y+rand()*25,10,2,0,0,Math.PI*2);ctx.strokeStyle="rgba(35,20,12,.25)";ctx.stroke();}}
+  } else if(kind==="grass"){
+    for(let i=0;i<900;i++){ctx.strokeStyle=rand()>.5?"rgba(28,55,26,.28)":"rgba(205,205,130,.18)";ctx.lineWidth=1;const x=rand()*256,y=rand()*256;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*5,y-2-rand()*8);ctx.stroke();}
+  } else if(kind==="asphalt"){
+    for(let i=0;i<1700;i++){const v=rand()>.5?255:0;ctx.fillStyle=`rgba(${v},${v},${v},.10)`;const x=rand()*256,y=rand()*256;ctx.fillRect(x,y,1+rand()*2,1+rand()*2);}
+  } else {
+    for(let i=0;i<1200;i++){const v=rand()>.5?255:0;ctx.fillStyle=`rgba(${v},${v},${v},.07)`;ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
+  }
+  const texture=new THREE.CanvasTexture(canvas); texture.colorSpace=THREE.SRGBColorSpace; texture.wrapS=texture.wrapT=THREE.RepeatWrapping; texture.generateMipmaps=true; texture.minFilter=THREE.LinearMipmapLinearFilter; texture.magFilter=THREE.LinearFilter;
+  surfaceMaps.set(kind,texture); return texture;
+}
+
 function mat(color, roughness=.88) {
   const key = color + ":" + roughness;
   return mats[key] ||= new THREE.MeshStandardMaterial({color, roughness});
 }
 function block(x,y,z,w,h,d,color, opts={}) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color, opts.roughness ?? .88));
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color, opts.roughness ?? .88, opts.surface));
   m.position.set(x,y,z);
   m.castShadow = opts.shadow !== false;
   m.receiveShadow = true;
@@ -76,9 +104,9 @@ function cylinder(parent,x,y,z,rt,rb,h,color,segments=10) {
 }
 
 // Парк: газон, плитка и бордюры
-block(0,-.34,0,82,.55,82,0x52654d);
-block(0,-.015,0,5.5,.1,48,0xb6b0a5);
-block(0,-.01,0,36,.1,4.2,0xb6b0a5);
+block(0,-.34,0,82,.55,82,0xffffff,{surface:"grass"});
+block(0,-.015,0,5.5,.1,48,0xffffff,{surface:"paving"});
+block(0,-.01,0,36,.1,4.2,0xffffff,{surface:"paving"});
 for(let z=-22;z<=22;z+=2.2){
   block(0,.045,z,5.35,.025,.035,0x8e8a82,{shadow:false});
 }
@@ -90,8 +118,8 @@ const buildingColors=[0xaaa49a,0x8d8982,0xb4aa9c,0x777d80,0xa59a8b];
 for(let i=0;i<8;i++){
   const side=i%2===0?-1:1, x=side*22, z=-28+Math.floor(i/2)*18;
   const h=12+(i%3)*2.5, color=buildingColors[i%buildingColors.length];
-  block(x,h/2-.2,z,9,h,11,color);
-  block(x,h-.25,z,9.3,.35,11.3,0x55595c);
+  block(x,h/2-.2,z,9,h,11,color,{surface:"plaster"});
+  block(x,h-.25,z,9.3,.35,11.3,0xffffff,{surface:"roof"});
   block(x,.65,z,9.1,1.3,11.1,0x686b6a);
   for(let floor=1;floor<h-1;floor+=2.7){
     for(let col=-2;col<=2;col++){
@@ -131,8 +159,8 @@ for(let i=0;i<18;i++){
 // Скамейки с металлическими опорами
 function bench(x,z,rot=0){
   const g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g);
-  block(0,.62,0,2.15,.16,.62,0x80563b);
-  block(0,1.08,.25,2.15,.82,.13,0x80563b);
+  block(0,.62,0,2.15,.16,.62,0xffffff,{surface:"wood"});
+  block(0,1.08,.25,2.15,.82,.13,0xffffff,{surface:"wood"});
   for(const dx of [-.78,.78]){
     block(dx,.32,0,.12,.64,.12,0x343a3e);
     block(dx,.72,.25,.12,.9,.12,0x343a3e);

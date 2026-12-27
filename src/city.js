@@ -130,11 +130,7 @@ export function buildCity(scene, THREE) {
   target("Карта района","Информационный стенд у входа в квартал.",0,-50.5,"map");
 
   // Street trees, benches and lamps around the new blocks.
-  for(const [x,z] of [[-39,-57],[-7,-57],[7,-57],[39,-57],[-39,57],[39,57],[-57,-35],[-57,35],[57,-35],[57,35]]){
-    cylinder(x,.18,z,.72,.36,0x777b72);
-    const crown=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat(0x365b3c));
-    crown.position.set(x,1.65,z); crown.scale.set(1.05,1.25,1.05); crown.castShadow=true; scene.add(crown);
-  }
+  // Street trees removed: keep all sidewalk surfaces clear.
   for(const [x,z] of [[-36,-52],[36,-52],[-36,52],[36,52],[-52,-25],[52,25]]){
     box(x,.62,z,2,.15,.55,0x80563b);
     box(x,1.02,z+.22,2,.72,.12,0x80563b);

@@ -1,4 +1,4 @@
-const CACHE_NAME = "kitay-gorod-05";
+const CACHE_NAME = "kitay-gorod-06";
 const CORE_FILES = [
   "./",
   "./index.html",

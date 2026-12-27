@@ -165,7 +165,33 @@ bag.rotation.z=-.2;
 const hair=sphere(body,0,1.79,-.08,.25,.24,.25,0x30231f,12);
 hair.rotation.x=.15;
 
-// Диалоговые сцены: игрок сначала произносит выбранную реплику, затем отвечает Настя
+// Два дополнительных персонажа. Это самостоятельные NPC с отдельными точками встречи.
+function makeNpc(name,x,z,shirt,hairColor,pants,style="long"){
+  const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  const torso=cylinder(g,0,.98,0,.31,.34,.92,shirt,12);
+  sphere(g,0,1.66,0,.235,.27,.22,0xf0c7a8,14);
+  sphere(g,0,1.82,-.035,.255,.22,.25,hairColor,12);
+  if(style==="long"){
+    sphere(g,-.19,1.61,.015,.085,.29,.17,hairColor,10);
+    sphere(g,.19,1.61,.015,.085,.29,.17,hairColor,10);
+  } else {
+    sphere(g,0,1.93,-.02,.23,.09,.22,hairColor,10);
+  }
+  sphere(g,0,1.67,.205,.15,.05,.025,0xe9b7a0,10);
+  for(const ex of [-.085,.085) sphere(g,ex,1.7,.208,.024,.024,.018,0x292526,8);
+  for(const side of [-1,1]){
+    const arm=cylinder(g,side*.36,.98,0,.09,.105,.7,shirt,9);
+    arm.rotation.z=side*.28;
+    cylinder(g,side*.14,.22,0,.105,.12,.42,pants,9);
+    sphere(g,side*.14,.055,.07,.13,.07,.22,0x17191e,9);
+  }
+  const badge=sphere(g,.32,.78,.12,.14,.16,.09,0x4b5360,9);
+  return {name,group:g,body:g,dialogue:null};
+}
+const lera=makeNpc("ЛЕРА",4.8, -5.8,0x8c536e,0x4a2b24,0x252b39,"long");
+const danya=makeNpc("ДАНЯ",-8.2,7.2,0x344e68,0x3a3028,0x34363a,"short");
+
+// Диалоговые сцены: игрок сначала произносит выбранную реплику, затем отвечает NPC
 const dialogue={
   start:{
     npc:"А-а, ну тогда добро пожаловать в дурдом, ахах. Тут по выходным вообще народу куча. Я Настя, кстати.",
@@ -220,6 +246,62 @@ const dialogue={
   }
 };
 
+const leraDialogue={
+  start:{npc:"О, привет! Ты новенький? Я Лера. Если ищешь компанию, тут сегодня много знакомых лиц.",options:[
+    {player:"Да, только осматриваюсь.",next:"new"},
+    {player:"Настя сказала, что ты здесь.",next:"nastya"},
+    {player:"Что тут сегодня происходит?",next:"event"}
+  ]},
+  new:{npc:"Тогда не теряйся. Обычно все собираются ближе к дорожке, но можно просто гулять и знакомиться.",options:[
+    {player:"Спасибо, ещё увидимся.",next:"bye"},
+    {player:"Кого стоит знать?",next:"people"}
+  ]},
+  nastya:{npc:"А, Настя! Она классная. Мы часто пересекаемся здесь. Передавай ей привет.",options:[
+    {player:"Обязательно.",next:"bye"},
+    {player:"Вы давно знакомы?",next:"people"}
+  ]},
+  event:{npc:"Ничего особенного, просто вечерняя тусовка. Кто-то болтает, кто-то слушает музыку, кто-то знакомится.",options:[
+    {player:"Звучит неплохо.",next:"bye"},
+    {player:"Кто здесь ещё есть?",next:"people"}
+  ]},
+  people:{npc:"Вон Даня. Он сначала кажется молчаливым, но если заговорить — разговорится.",options:[
+    {player:"Подойду к нему.",next:"bye"},
+    {player:"Ладно, спасибо!",next:"bye"}
+  ]},
+  bye:{npc:"Увидимся!",options:[{player:"Пока!",next:null}]}
+};
+const danyaDialogue={
+  start:{npc:"Здорово. Ты от Насти или сам по себе?",options:[
+    {player:"Мы уже познакомились с Настей.",next:"nastya"},
+    {player:"Пока сам по себе.",next:"alone"},
+    {player:"Что слушаешь?",next:"music"}
+  ]},
+  nastya:{npc:"Понял. Она тут почти всех знает. Я Даня, если что.",options:[
+    {player:"Приятно. Давно здесь бываешь?",next:"often"},
+    {player:"Ладно, не отвлекаю.",next:"bye"}
+  ]},
+  alone:{npc:"Тогда добро пожаловать. Тут можно просто спокойно погулять, никто не заставляет сразу вливатьcя в компанию.",options:[
+    {player:"Хорошо сказано.",next:"bye"},
+    {player:"А ты часто здесь?",next:"often"}
+  ]},
+  music:{npc:"Сейчас разное слушаю, по настроению. У меня плейлист постоянно меняется.",options:[
+    {player:"Понимаю, у меня так же.",next:"often"},
+    {player:"Ладно, хорошего вечера.",next:"bye"}
+  ]},
+  often:{npc:"Периодически. Здесь удобно встретиться с друзьями и потом решить, куда идти дальше.",options:[
+    {player:"Увидимся ещё.",next:"bye"},
+    {player:"Спасибо за разговор.",next:"bye"}
+  ]},
+  bye:{npc:"Давай, хорошего вечера.",options:[{player:"Пока!",next:null}]}
+};
+
+const npcList=[
+  {name:"НАСТЯ",group:nastya,dialogue,voice:"female"},
+  {name:"ЛЕРА",group:lera.group,dialogue:leraDialogue,voice:"female"},
+  {name:"ДАНЯ",group:danya.group,dialogue:danyaDialogue,voice:"male"}
+];
+
+let activeNpc=npcList[0];
 let started=false, talking=false, speaking=false;
 let currentNode="start", yaw=0, pitch=0, moveX=0, moveY=0;
 let lookId=null, lastX=0, lastY=0, lastTime=0;
@@ -268,16 +350,17 @@ function lockOptions(disabled){
   choices.querySelectorAll("button").forEach(b=>b.disabled=disabled);
 }
 async function beginConversation(){
-  if(talking || camera.position.distanceTo(nastya.position)>3.8) return;
+  if(talking || !activeNpc || camera.position.distanceTo(activeNpc.group.position)>3.8) return;
   talking=true; speaking=false; currentNode="start";
   controls.style.display="none"; near.style.display="none";
   talk.style.display="block";
-  await showNpc(dialogue.start.npc);
-  renderOptions(dialogue.start);
+  const first=activeNpc.dialogue.start;
+  await showNpc(first.npc);
+  renderOptions(first);
 }
 async function showNpc(text){
   speaking=true; lockOptions(true);
-  setSpeaker("НАСТЯ");
+  setSpeaker(activeNpc.name);
   line.textContent=text;
   await say(text,.96,"female");
   speaking=false; lockOptions(false);
@@ -293,7 +376,7 @@ async function choose(option,button){
   currentNode=option.next;
   await new Promise(resolve=>setTimeout(resolve,220));
   if(!talking)return;
-  const node=dialogue[currentNode];
+  const node=activeNpc.dialogue[currentNode];
   await showNpc(node.npc);
   renderOptions(node);
 }
@@ -315,7 +398,7 @@ play.addEventListener("click",()=>{
 });
 near.style.pointerEvents="auto";
 near.style.cursor="pointer";
-near.textContent="НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ · НАСТЯ";
+near.textContent="НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ";
 near.addEventListener("click",beginConversation);
 
 // Джойстик: ограничение по кругу и корректный сброс даже при отмене касания
@@ -356,6 +439,8 @@ function animate(){
   const dt=Math.min(clock.getDelta(),.04), t=clock.elapsedTime;
   nastya.position.y=Math.sin(t*1.5)*.018;
   body.rotation.y=Math.sin(t*.7)*.035;
+  lera.group.position.y=Math.sin(t*1.25+1)*.018;
+  danya.group.position.y=Math.sin(t*1.4+2)*.018;
   if(started&&!talking){
     const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
@@ -367,8 +452,14 @@ function animate(){
     camera.position.z=THREE.MathUtils.clamp(camera.position.z,-31,31);
     camera.position.y=1.68+(moving?Math.sin(t*10)*.018:0);
     camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
-    const d=camera.position.distanceTo(nastya.position);
-    near.style.display=d<3.8?"block":"none";
+    let closest=null, closestDistance=3.8;
+    for(const npc of npcList){
+      const distance=camera.position.distanceTo(npc.group.position);
+      if(distance<closestDistance){closest=npc;closestDistance=distance;}
+    }
+    activeNpc=closest;
+    near.style.display=closest?"block":"none";
+    if(closest) near.textContent="ПОГОВОРИТЬ · "+closest.name;
   }
   renderer.render(scene,camera);
 }

@@ -8,6 +8,26 @@ const joy = $("joy"), stick = $("stick"), near = $("near");
 const talk = $("talk"), line = $("line"), choices = $("choices");
 const controls = $("controls");
 
+// Кнопка запуска подключается до создания тяжёлой 3D-сцены.
+// Если инициализация WebGL завершится ошибкой, кнопка не останется немой.
+let bootReady = false;
+play.addEventListener("click", () => {
+  if (!bootReady) {
+    const hint = $("hint");
+    if (hint) hint.textContent = "Игра ещё загружается. Подожди пару секунд.";
+    return;
+  }
+  started = true;
+  start.style.display = "none";
+  const hint = $("hint");
+  if (hint) hint.textContent = "Загружаю естественные русские голоса…";
+  initTTS(message => { if (hint) hint.textContent = message; })
+    .catch(error => {
+      if (hint) hint.textContent = "Озвучка не загрузилась; диалоги доступны текстом.";
+      console.warn("TTS init error", error);
+    });
+});
+
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9aa9b5);
 scene.fog = new THREE.Fog(0x9aa9b5, 38, 125);
@@ -450,13 +470,7 @@ function addEndButton(){
   b.addEventListener("click",endConversation);
   choices.appendChild(b);
 }
-play.addEventListener("click",()=>{
-  started=true; start.style.display="none";
-  const hint=$("hint");
-  if(hint) hint.textContent="Загружаю естественные русские голоса…";
-  initTTS(message=>{if(hint) hint.textContent=message;})
-    .catch(error=>{if(hint) hint.textContent="Озвучка не загрузилась; диалоги доступны текстом."; console.warn("TTS init error",error);});
-});
+
 near.style.pointerEvents="auto";
 near.style.cursor="pointer";
 near.textContent="НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ";
@@ -571,6 +585,7 @@ function animate(){
   renderer.render(scene,camera);
 }
 animate();
+bootReady = true;
 addEventListener("resize",()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);

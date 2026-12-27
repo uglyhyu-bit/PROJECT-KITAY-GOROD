@@ -138,7 +138,7 @@ function bench(x,z,rot=0){
     block(dx,.72,.25,.12,.9,.12,0x343a3e);
   }
 }
-bench(-6,-2,.15); bench(6,4,-.3); bench(-6,12,.1); bench(7,-13,Math.PI);
+bench(-6,-2,.15); bench(-6,12,.1); bench(7,-13,Math.PI);
 
 // Фонари с плафонами
 const lamps=[];

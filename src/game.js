@@ -175,6 +175,7 @@ function addFaceDetails(group, eyeColor=0x332a28){
     brow.position.set(x,1.735,.218); brow.rotation.z=x*.7; group.add(brow);
   }
   sphere(group,0,1.595,.222,.045,.009,.009,0x9b5555,8);
+  for(const eye of eyes) eye.userData.baseScaleY=eye.scale.y;
   group.userData.eyeMeshes=eyes;
 }
 function localDetail(group,x,y,z,w,h,d,color){
@@ -508,7 +509,7 @@ function animate(){
     const eyes=npc.group.userData.eyeMeshes||[];
     const phase=(t+(npc.name==="ЛЕРА"?.7:npc.name==="ДАНЯ"?1.4:0))%4.6;
     const blink=phase>4.42?0.12:1;
-    for(const eye of eyes) eye.scale.y=(eye.geometry.parameters?.radius||.02)*blink;
+    for(const eye of eyes) eye.scale.y=eye.userData.baseScaleY*blink;
   }
   if(started&&!talking){
     const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));

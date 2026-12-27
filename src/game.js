@@ -143,7 +143,10 @@ for(const [x,z] of [[-8,5],[8,-7],[-9,-12],[9,15]]){
   for(let k=0;k<5;k++) sphere(scene,x+Math.cos(k*1.25)*.35,.55,z+Math.sin(k*1.25)*.35,.35,.42,.35,0x426b43,9);
 }
 
-// Расширение города: улицы, фасады, двор, кофейня и точки взаимодействия.\nconst cityTargets = buildCity(scene, THREE);\n\n// Настя: отдельные детали тела, волосы, лицо, одежда и обувь
+// Расширение города: улицы, фасады, двор, кофейня и точки взаимодействия.
+const cityTargets = buildCity(scene, THREE);
+
+// Настя: отдельные детали тела, волосы, лицо, одежда и обувь
 const nastya=new THREE.Group(); nastya.position.set(0,0,-3.8); scene.add(nastya);
 const body=new THREE.Group(); nastya.add(body);
 cylinder(body,0,.93,0,.3,.34,.95,0x252a35,12);
@@ -203,10 +206,13 @@ function makeNpc(name,x,z,shirt,hairColor,pants,style="long"){
   }
   sphere(g,0,1.67,.205,.15,.05,.025,0xe9b7a0,10);
   for(const ex of [-.085,.085]) sphere(g,ex,1.7,.208,.024,.024,.018,0x292526,8);
+  g.userData.animationParts={arms:[],legs:[]};
   for(const side of [-1,1]){
     const arm=cylinder(g,side*.36,.98,0,.09,.105,.7,shirt,9);
     arm.rotation.z=side*.28;
-    cylinder(g,side*.14,.22,0,.105,.12,.42,pants,9);
+    g.userData.animationParts.arms.push({mesh:arm,base:arm.rotation.z,side});
+    const leg=cylinder(g,side*.14,.22,0,.105,.12,.42,pants,9);
+    g.userData.animationParts.legs.push({mesh:leg,base:leg.rotation.z,side});
     sphere(g,side*.14,.055,.07,.13,.07,.22,0x17191e,9);
   }
   const badge=sphere(g,.32,.78,.12,.14,.16,.09,0x4b5360,9);
@@ -347,6 +353,8 @@ const danyaDialogue={
   bye:{npc:"Давай, хорошего вечера.",options:[{player:"Пока!",next:null}]}
 };
 
+function armSafeLegSwing(t,parts,leg){ return leg.base+Math.sin(t*1.6+(leg.side>0?Math.PI:0))*.018; }
+
 function addNameTag(group,label,color){
   const canvas=document.createElement("canvas");
   canvas.width=512; canvas.height=128;
@@ -371,7 +379,9 @@ const npcList=[
 ];
 for(const npc of npcList) addNameTag(npc.group,npc.name,npc.voice==="male"?"#a8c9f4":"#f2b9d5");
 
-let activeNpc=npcList[0];\nlet activeTarget=null;
+let activeNpc=npcList[0];
+let activeTarget=null;
+let activeTarget=null;
 let started=false, talking=false, speaking=false;
 let currentNode="start", yaw=0, pitch=0, moveX=0, moveY=0;
 let lookId=null, lastX=0, lastY=0, lastTime=0;
@@ -451,7 +461,18 @@ play.addEventListener("click",()=>{
 near.style.pointerEvents="auto";
 near.style.cursor="pointer";
 near.textContent="НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ";
-near.addEventListener("click",()=>{\n  if(activeNpc) beginConversation();\n  else if(activeTarget){\n    const hint=$("hint");\n    if(hint) hint.textContent=activeTarget.description;\n    if(activeTarget.kind==="cafe") line.textContent="Кофейня пока закрыта для входа — интерьер добавим следующим этапом.";\n    else if(activeTarget.kind==="courtyard") line.textContent="Двор отмечен как точка исследования. Отдельная внутренняя территория ещё в разработке.";\n    else if(activeTarget.kind==="map") line.textContent="Ты изучил схему района. Сейчас доступны парк и окружающие кварталы.";\n    else line.textContent=activeTarget.description;\n    near.textContent="ОСМОТРЕНО · "+activeTarget.name.toUpperCase();\n  }\n});
+near.addEventListener("click",()=>{
+  if(activeNpc) beginConversation();
+  else if(activeTarget){
+    const hint=$("hint");
+    if(hint) hint.textContent=activeTarget.description;
+    if(activeTarget.kind==="cafe") line.textContent="Кофейня пока закрыта для входа — интерьер добавим следующим этапом.";
+    else if(activeTarget.kind==="courtyard") line.textContent="Двор отмечен как точка исследования. Отдельная внутренняя территория ещё в разработке.";
+    else if(activeTarget.kind==="map") line.textContent="Ты изучил схему района. Сейчас доступны парк и окружающие кварталы.";
+    else line.textContent=activeTarget.description;
+    near.textContent="ОСМОТРЕНО · "+activeTarget.name.toUpperCase();
+  }
+});
 
 // Джойстик: ограничение по кругу и корректный сброс даже при отмене касания
 function updateJoy(e){
@@ -494,7 +515,21 @@ function animate(){
   lera.group.position.y=Math.sin(t*1.25+1)*.018;
   danya.group.position.y=Math.sin(t*1.4+2)*.018;
   lera.group.rotation.y=Math.sin(t*.55+1)*.045;
-  danya.group.rotation.y=Math.sin(t*.48+2)*.035;\n  for(const npc of [lera,danya]){\n    const parts=npc.group.userData.animationParts;\n    if(parts){\n      for(const arm of parts.arms) arm.mesh.rotation.z=arm.base+Math.sin(t*2.2+(arm.side>0?Math.PI:0))*.045;\n      for(const leg of parts.legs) leg.mesh.rotation.z=parts.arms.length?Math.sin(t*1.6+(leg.side>0?Math.PI:0))*.018:0;\n    }\n  }
+  danya.group.rotation.y=Math.sin(t*.48+2)*.035;
+  for(const npc of [lera,danya]){
+    const parts=npc.group.userData.animationParts;
+    if(parts){
+      for(const arm of parts.arms) arm.mesh.rotation.z=arm.base+Math.sin(t*2.2+(arm.side>0?Math.PI:0))*.045;
+      for(const leg of parts.legs) leg.mesh.rotation.z=armSafeLegSwing(t,parts,leg);
+    }
+  }
+  for(const npc of [lera,danya]){
+    const parts=npc.group.userData.animationParts;
+    if(parts){
+      for(const arm of parts.arms) arm.mesh.rotation.z=arm.base+Math.sin(t*2.2+(arm.side>0?Math.PI:0))*.045;
+      for(const leg of parts.legs) leg.mesh.rotation.z=parts.arms.length?Math.sin(t*1.6+(leg.side>0?Math.PI:0))*.018:0;
+    }
+  }
   for(const npc of npcList){
     const eyes=npc.group.userData.eyeMeshes||[];
     const phase=(t+(npc.name==="ЛЕРА" ? .7 : npc.name==="ДАНЯ" ? 1.4 : 0))%4.6;
@@ -508,8 +543,8 @@ function animate(){
     const speed=moving?3.1:0;
     camera.position.addScaledVector(forward,-moveY*speed*dt);
     camera.position.addScaledVector(right,moveX*speed*dt);
-    camera.position.x=THREE.MathUtils.clamp(camera.position.x,-16,16);
-    camera.position.z=THREE.MathUtils.clamp(camera.position.z,-31,31);
+    camera.position.x=THREE.MathUtils.clamp(camera.position.x,-49,49);
+    camera.position.z=THREE.MathUtils.clamp(camera.position.z,-59,59);
     camera.position.y=1.68+(moving?Math.sin(t*10)*.018:0);
     camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
     let closest=null, closestDistance=3.8;
@@ -517,9 +552,15 @@ function animate(){
       const distance=camera.position.distanceTo(npc.group.position);
       if(distance<closestDistance){closest=npc;closestDistance=distance;}
     }
-    activeNpc=closest;
-    near.style.display=closest?"block":"none";
+    let target=null, targetDistance=2.9;
+    for(const item of cityTargets){
+      const distance=camera.position.distanceTo(item.position);
+      if(distance<targetDistance){target=item;targetDistance=distance;}
+    }
+    activeNpc=closest; activeTarget=closest?null:target;
+    near.style.display=(closest||target)?"block":"none";
     if(closest) near.textContent="ПОГОВОРИТЬ · "+closest.name;
+    else if(target) near.textContent="ОСМОТРЕТЬ · "+target.name;
     for(const npc of npcList){
       const distance=camera.position.distanceTo(npc.group.position);
       const distanceEl=$(npc.name.toLowerCase()+"-distance");

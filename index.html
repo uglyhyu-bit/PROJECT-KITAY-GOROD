@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#090b10">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>КИТАЙ-ГОРОД — 0.9.0</title>
+<title>КИТАЙ-ГОРОД — 0.9.1</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b10;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
@@ -48,8 +48,8 @@ button{border:0;border-radius:16px;background:#dce8f8;color:#101722;padding:14px
 <body>
 <div id="game"></div>
 <div id="hud">
- <div class="top"><div class="pill">PROJECT: КИТАЙ-ГОРОД</div><div class="pill">ВЕРСИЯ 0.9.0</div></div>
- <div id="hint">Парк «Горка» · три персонажа, три истории</div>
+ <div class="top"><div class="pill">PROJECT: КИТАЙ-ГОРОД</div><div class="pill">ВЕРСИЯ 0.9.1</div></div>
+ <div id="hint">Парк «Горка» → новые кварталы Китай-города</div>
  <aside id="roster">
   <div class="roster-title">ЛЮДИ В ПАРКЕ</div>
   <div class="npc-row" id="настя-row"><span class="dot pink"></span><span>Настя</span><b id="настя-distance">рядом</b></div>
@@ -64,7 +64,7 @@ button{border:0;border-radius:16px;background:#dce8f8;color:#101722;padding:14px
 </div>
 <div id="start"><div class="panel"><h1>КИТАЙ-ГОРОД</h1><div class="sub">Открытый 3D-мир от первого лица.<br>Парк «Горка» и первые кварталы Китай-города.</div><button id="play">ВОЙТИ В МИР</button><div class="small">Голоса загружаются при первом запуске. Управление: левый круг — движение, свайп по экрану — обзор.</div></div></div>
 <script type="module">
-import("./src/game.js?v=0.9.0").catch(error=>{
+import("./src/game.js?v=0.9.1").catch(error=>{
  const panel=document.getElementById("fatal");
  panel.style.display="block";
  panel.textContent="Не удалось запустить игровой модуль: "+(error?.message||error);

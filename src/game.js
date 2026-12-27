@@ -142,7 +142,7 @@ for(const [x,z] of [[-8,5],[8,-7],[-9,-12],[9,15]]){
 }
 
 // Настя: отдельные детали тела, волосы, лицо, одежда и обувь
-const nastya=new THREE.Group(); nastya.position.set(-5.2,0,-1.5); scene.add(nastya);
+const nastya=new THREE.Group(); nastya.position.set(0,0,-3.8); scene.add(nastya);
 const body=new THREE.Group(); nastya.add(body);
 cylinder(body,0,.93,0,.3,.34,.95,0x252a35,12);
 sphere(body,0,1.62,0,.235,.27,.22,0xf0c7a8,14);
@@ -188,8 +188,8 @@ function makeNpc(name,x,z,shirt,hairColor,pants,style="long"){
   const badge=sphere(g,.32,.78,.12,.14,.16,.09,0x4b5360,9);
   return {name,group:g,body:g,dialogue:null};
 }
-const lera=makeNpc("ЛЕРА",4.8, -5.8,0x8c536e,0x4a2b24,0x252b39,"long");
-const danya=makeNpc("ДАНЯ",-8.2,7.2,0x344e68,0x3a3028,0x34363a,"short");
+const lera=makeNpc("ЛЕРА",4.2,1.8,0x8c536e,0x4a2b24,0x252b39,"long");
+const danya=makeNpc("ДАНЯ",-4.2,1.8,0x344e68,0x3a3028,0x34363a,"short");
 
 // Диалоговые сцены: игрок сначала произносит выбранную реплику, затем отвечает NPC
 const dialogue={
@@ -295,11 +295,29 @@ const danyaDialogue={
   bye:{npc:"Давай, хорошего вечера.",options:[{player:"Пока!",next:null}]}
 };
 
+function addNameTag(group,label,color){
+  const canvas=document.createElement("canvas");
+  canvas.width=512; canvas.height=128;
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,512,128);
+  ctx.fillStyle="rgba(9,14,22,.86)";
+  ctx.strokeStyle="rgba(220,235,255,.72)";
+  ctx.lineWidth=4;
+  ctx.beginPath(); ctx.roundRect(8,8,496,112,30); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=color; ctx.font="700 46px -apple-system,Arial";
+  ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,256,66);
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+  sprite.position.set(0,2.55,0); sprite.scale.set(2.2,.55,1);
+  group.add(sprite);
+}
 const npcList=[
   {name:"НАСТЯ",group:nastya,dialogue,voice:"female"},
   {name:"ЛЕРА",group:lera.group,dialogue:leraDialogue,voice:"female"},
   {name:"ДАНЯ",group:danya.group,dialogue:danyaDialogue,voice:"male"}
 ];
+for(const npc of npcList) addNameTag(npc.group,npc.name,npc.voice==="male"?"#a8c9f4":"#f2b9d5");
 
 let activeNpc=npcList[0];
 let started=false, talking=false, speaking=false;
@@ -319,7 +337,7 @@ function voiceFor(profile){
   if(preferred) return preferred;
   // На некоторых устройствах есть несколько русских голосов без понятных имён.
   // Выбираем разные варианты, если система действительно их предоставляет.
-  if(voices.length>1) return profile==="male"?voices[1]:voices[0];
+  if(voices.length>1) return profile==="male"?voices[voices.length-1]:voices[0];
   return voices[0];
 }
 function say(text,rate=1,profile="female"){
@@ -362,7 +380,7 @@ async function showNpc(text){
   speaking=true; lockOptions(true);
   setSpeaker(activeNpc.name);
   line.textContent=text;
-  await say(text,.96,"female");
+  await say(text,.96,activeNpc.voice || "female");
   speaking=false; lockOptions(false);
 }
 async function choose(option,button){
@@ -460,6 +478,13 @@ function animate(){
     activeNpc=closest;
     near.style.display=closest?"block":"none";
     if(closest) near.textContent="ПОГОВОРИТЬ · "+closest.name;
+    for(const npc of npcList){
+      const distance=camera.position.distanceTo(npc.group.position);
+      const distanceEl=$(npc.name.toLowerCase()+"-distance");
+      if(distanceEl) distanceEl.textContent=distance<3.8?"РЯДОМ":Math.round(distance)+" м";
+      const row=$(npc.name.toLowerCase()+"-row");
+      if(row) row.classList.toggle("active",distance<3.8);
+    }
   }
   renderer.render(scene,camera);
 }

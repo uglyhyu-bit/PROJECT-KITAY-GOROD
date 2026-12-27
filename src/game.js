@@ -375,25 +375,28 @@ let currentNode="start", yaw=0, pitch=0, moveX=0, moveY=0;
 let lookId=null, lastX=0, lastY=0, lastTime=0;
 let activeUtterance=null;
 
-// Только записанные человеческие голоса. Web Speech / системный TTS отключён.
-const voiceAudio = {
-  nastya: { start:"start.mp3", first:"first.mp3", crowd:"crowd.mp3", people:"people.mp3", often:"often.mp3", danya:"danya.mp3", meet:"meet.mp3", bye:"bye.mp3" },
-  lera: { start:"start.mp3", new:"new.mp3", nastya:"nastya.mp3", event:"event.mp3", people:"people.mp3", bye:"bye.mp3" },
-  danya: { start:"start.mp3", nastya:"nastya.mp3", alone:"alone.mp3", music:"music.mp3", often:"often.mp3", bye:"bye.mp3" }
-};
-let currentAudio=null;
-function say(text,rate=1,profile="female",speaker=activeNpc?.name,node=currentNode){
+function voiceFor(profile){
+  const voices=speechSynthesis.getVoices().filter(v=>v.lang && v.lang.toLowerCase().startsWith("ru"));
+  if(!voices.length) return null;
+  const femaleHints=["milena","alena","alyona","anna","irina","katya","female","жен"];
+  const maleHints=["yuri","yuriy","alexander","dmitry","maxim","male","муж"];
+  const hints=profile==="male"?maleHints:femaleHints;
+  const preferred=voices.find(v=>hints.some(h=>v.name.toLowerCase().includes(h)));
+  if(preferred) return preferred;
+  if(voices.length>1) return profile==="male"?voices[voices.length-1]:voices[0];
+  return voices[0];
+}
+function say(text,rate=1,profile="female"){
   return new Promise(resolve=>{
-    const folder=({НАСТЯ:"nastya",ЛЕРА:"lera",ДАНЯ:"danya"})[speaker];
-    const file=voiceAudio[folder]?.[node];
-    if(!file){resolve(false);return;}
-    const audio=new Audio(`./audio/${folder}/${file}?v=0.7.1`);
-    currentAudio=audio;
-    let finished=false;
-    const done=played=>{if(finished)return;finished=true;if(currentAudio===audio)currentAudio=null;resolve(played);};
-    audio.addEventListener("ended",()=>done(true),{once:true});
-    audio.addEventListener("error",()=>done(false),{once:true});
-    audio.play().catch(()=>done(false));
+    if(!("speechSynthesis" in window)){resolve();return;}
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="ru-RU"; u.rate=rate; u.pitch=1;
+    const v=voiceFor(profile); if(v) u.voice=v;
+    activeUtterance=u;
+    u.onend=()=>{if(activeUtterance===u)activeUtterance=null;resolve();};
+    u.onerror=()=>{if(activeUtterance===u)activeUtterance=null;resolve();};
+    speechSynthesis.speak(u);
   });
 }
 function setSpeaker(name){$("speaker").textContent=name;}
@@ -423,8 +426,7 @@ async function showNpc(text){
   speaking=true; lockOptions(true);
   setSpeaker(activeNpc.name);
   line.textContent=text;
-  const played=await say(text,.96,activeNpc.voice || "female",activeNpc.name,currentNode);
-  if(!played) setSpeaker(activeNpc.name+" · НЕТ ЗАПИСИ");
+  await say(text,.96,activeNpc.voice || "female");
   speaking=false; lockOptions(false);
 }
 async function choose(option,button){
@@ -432,7 +434,7 @@ async function choose(option,button){
   speaking=true; lockOptions(true);
   setSpeaker("ТЫ");
   line.textContent=option.player;
-  await new Promise(resolve=>setTimeout(resolve,650));
+  await say(option.player,1.02,"male");
   if(!talking) return;
   if(option.next===null){endConversation();return;}
   currentNode=option.next;
@@ -443,6 +445,7 @@ async function choose(option,button){
   renderOptions(node);
 }
 function endConversation(){
+  speechSynthesis.cancel(); activeUtterance=null;
   if(currentAudio){currentAudio.pause();currentAudio.currentTime=0;currentAudio=null;} activeUtterance=null;
   talking=false; speaking=false;
   talk.style.display="none"; controls.style.display="flex";

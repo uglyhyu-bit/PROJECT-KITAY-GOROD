@@ -2,13 +2,41 @@
 // Original stylized geometry; not a surveyed 1:1 reconstruction.
 export function buildCity(scene, THREE) {
   const mats = new Map();
+
+const surfaceMaps = new Map();
+function surfaceTexture(kind) {
+  if(surfaceMaps.has(kind)) return surfaceMaps.get(kind);
+  const canvas=document.createElement("canvas"); canvas.width=256; canvas.height=256;
+  const ctx=canvas.getContext("2d");
+  const base={plaster:"#b8b2a7",brick:"#9b7966",concrete:"#aaa69e",paving:"#bcb6aa",asphalt:"#45494b",grass:"#61734f",wood:"#76543b",metal:"#747b80",roof:"#555b60",tile:"#9b9183"}[kind]||"#aaa69e";
+  ctx.fillStyle=base; ctx.fillRect(0,0,256,256);
+  let seed=kind.split("").reduce((a,ch)=>a+ch.charCodeAt(0),17);
+  const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  if(kind==="brick"){
+    for(let y=0;y<256;y+=24){ctx.strokeStyle="#59483e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();const offset=(Math.floor(y/24)%2)*32;for(let x=offset;x<256;x+=64){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y+24);ctx.stroke();}}
+  } else if(kind==="paving"||kind==="tile"){
+    const step=kind==="tile"?32:64;
+    for(let y=0;y<256;y+=step)for(let x=0;x<256;x+=step){const n=(rand()-.5)*18;ctx.fillStyle=`rgba(255,255,255,${.04+n/500})`;ctx.fillRect(x+2,y+2,step-4,step-4);ctx.strokeStyle="rgba(65,62,56,.32)";ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,step-2,step-2);}
+  } else if(kind==="wood"){
+    for(let y=0;y<256;y+=32){ctx.fillStyle="rgba(35,20,12,.15)";ctx.fillRect(0,y,256,2);for(let x=0;x<256;x+=48){ctx.beginPath();ctx.ellipse(x+rand()*30,y+rand()*25,10,2,0,0,Math.PI*2);ctx.strokeStyle="rgba(35,20,12,.25)";ctx.stroke();}}
+  } else if(kind==="grass"){
+    for(let i=0;i<900;i++){ctx.strokeStyle=rand()>.5?"rgba(28,55,26,.28)":"rgba(205,205,130,.18)";ctx.lineWidth=1;const x=rand()*256,y=rand()*256;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*5,y-2-rand()*8);ctx.stroke();}
+  } else if(kind==="asphalt"){
+    for(let i=0;i<1700;i++){const v=rand()>.5?255:0;ctx.fillStyle=`rgba(${v},${v},${v},.10)`;const x=rand()*256,y=rand()*256;ctx.fillRect(x,y,1+rand()*2,1+rand()*2);}
+  } else {
+    for(let i=0;i<1200;i++){const v=rand()>.5?255:0;ctx.fillStyle=`rgba(${v},${v},${v},.07)`;ctx.fillRect(rand()*256,rand()*256,1+rand()*2,1+rand()*2);}
+  }
+  const texture=new THREE.CanvasTexture(canvas); texture.colorSpace=THREE.SRGBColorSpace; texture.wrapS=texture.wrapT=THREE.RepeatWrapping; texture.generateMipmaps=true; texture.minFilter=THREE.LinearMipmapLinearFilter; texture.magFilter=THREE.LinearFilter;
+  surfaceMaps.set(kind,texture); return texture;
+}
+
   const mat = (color, roughness=.88) => {
     const key=color+":"+roughness;
     if(!mats.has(key)) mats.set(key,new THREE.MeshStandardMaterial({color,roughness}));
     return mats.get(key);
   };
   const box=(x,y,z,w,h,d,color,opts={})=>{
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,opts.roughness));
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,opts.roughness,opts.surface));
     mesh.position.set(x,y,z);
     mesh.castShadow=opts.shadow!==false;
     mesh.receiveShadow=true;
@@ -25,14 +53,14 @@ export function buildCity(scene, THREE) {
   };
 
   // A clear transition from the existing park into a surrounding street ring.
-  const asphalt=0x343b40, paving=0xbab4a8, curb=0x777a78;
-  box(0,-.20,-48,118,.22,8,asphalt,{shadow:false});
+  const asphalt=0xffffff, paving=0xffffff, curb=0x777a78;
+  box(0,-.20,-48,118,.22,8,asphalt,{shadow:false,surface:"asphalt"});
   box(0,-.20,48,118,.22,8,asphalt,{shadow:false});
-  box(-48,-.20,0,8,.22,88,asphalt,{shadow:false});
+  box(-48,-.20,0,8,.22,88,asphalt,{shadow:false,surface:"asphalt"});
   box(48,-.20,0,8,.22,88,asphalt,{shadow:false});
-  box(0,-.08,-42,112,.16,2.1,paving,{shadow:false});
+  box(0,-.08,-42,112,.16,2.1,paving,{shadow:false,surface:"paving"});
   box(0,-.08,42,112,.16,2.1,paving,{shadow:false});
-  box(-42,-.08,0,2.1,.16,84,paving,{shadow:false});
+  box(-42,-.08,0,2.1,.16,84,paving,{shadow:false,surface:"paving"});
   box(42,-.08,0,2.1,.16,84,paving,{shadow:false});
   for(let x=-54;x<=54;x+=4){
     box(x,-.075,-48,.11,.025,3.8,0xe1d8c6,{shadow:false});
@@ -56,7 +84,7 @@ export function buildCity(scene, THREE) {
   const trim=0x55595b, glass=0x829eae;
   function building(x,z,w,d,colorIndex,front) {
     const floors=3+(colorIndex%2), h=floors*3.35, color=facade[colorIndex%facade.length];
-    box(x,h/2,z,w,h,d,color);
+    box(x,h/2,z,w,h,d,color,{surface:"plaster"});
     box(x,.65,z,w+.25,1.3,d+.25,0x77736c);
     box(x,h-.22,z,w+.5,.35,d+.5,trim);
     let frontZ=z, frontX=x;
@@ -93,13 +121,13 @@ export function buildCity(scene, THREE) {
   [-28,0,28].forEach((z,i)=>building(66,z,14,18,(i+3)%facade.length,"west"));
 
   // Small plaza and a pocket courtyard on the north side.
-  box(0,-.09,-56,24,.16,12,0xaaa69c,{shadow:false});
-  box(-23,-.08,-62,13,.14,13,0x9e998f,{shadow:false});
+  box(0,-.09,-56,24,.16,12,0xffffff,{shadow:false,surface:"paving"});
+  box(-23,-.08,-62,13,.14,13,0xffffff,{shadow:false,surface:"paving"});
   box(-29,1.8,-62,.5,3.6,4.2,0x8c8173);
   box(-17,1.8,-62,.5,3.6,4.2,0x8c8173);
   box(-23,3.55,-62,12.5,.5,4.2,0x756b60);
   // Courtyard paving and details visible after entering through the arch.
-  box(-23,.01,-62,12,.12,11,0x8c887f,{shadow:false});
+  box(-23,.01,-62,12,.12,11,0xffffff,{shadow:false,surface:"tile"});
   box(-23,1.55,-67.3,11.8,3.1,.25,0x8c8173);
   box(-28.8,1.55,-62,.25,3.1,10.5,0x8c8173);
   box(-17.2,1.55,-62,.25,3.1,10.5,0x8c8173);
@@ -109,7 +137,7 @@ export function buildCity(scene, THREE) {
   target("Старый двор","Войти во внутренний дворик.",-23,-57,"courtyard");
 
   // Walk-in coffee shop: floor, side/rear walls and roof leave the south doorway open.
-  box(23,.02,-57,6,.16,5,0x766b60,{shadow:false});
+  box(23,.02,-57,6,.16,5,0xffffff,{shadow:false,surface:"tile"});
   box(20,1.65,-57,.18,3.3,5,0x71675d);
   box(26,1.65,-57,.18,3.3,5,0x71675d);
   box(23,1.65,-59.5,6,3.3,.18,0x71675d);
@@ -132,8 +160,8 @@ export function buildCity(scene, THREE) {
   // Street trees, benches and lamps around the new blocks.
   // Street trees removed: keep all sidewalk surfaces clear.
   for(const [x,z] of [[-36,-52],[36,-52],[-36,52],[36,52],[-52,-25],[52,25]]){
-    box(x,.62,z,2,.15,.55,0x80563b);
-    box(x,1.02,z+.22,2,.72,.12,0x80563b);
+    box(x,.62,z,2,.15,.55,0xffffff,{surface:"wood"});
+    box(x,1.02,z+.22,2,.72,.12,0xffffff,{surface:"wood"});
     for(const dx of [-.72,.72]) box(x+dx,.32,z,.12,.6,.12,0x343a40);
     target("Скамейка","Скамейка на тротуаре нового квартала.",x,z);
   }

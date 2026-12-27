@@ -82,9 +82,9 @@ function surfaceTexture(kind) {
   surfaceMaps.set(kind,texture); return texture;
 }
 
-function mat(color, roughness=.88) {
-  const key = color + ":" + roughness;
-  return mats[key] ||= new THREE.MeshStandardMaterial({color, roughness});
+function mat(color, roughness=.88, surface=null) {
+  const key = color + ":" + roughness + ":" + (surface||"");
+  return mats[key] ||= new THREE.MeshStandardMaterial({color, roughness, map:surface?surfaceTexture(surface):null, bumpMap:surface?surfaceTexture(surface):null, bumpScale:surface ? 0.035 : 0});
 }
 function block(x,y,z,w,h,d,color, opts={}) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color, opts.roughness ?? .88, opts.surface));

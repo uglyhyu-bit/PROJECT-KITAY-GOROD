@@ -1,10 +1,10 @@
-const CACHE_NAME = "kitay-gorod-16";
+const CACHE_NAME = "kitay-gorod-17";
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./src/game.js",
-  "./src/game.js?v=0.10.0",
+  "./src/game.js?v=0.11.0",
   "./src/city.js",
   "./src/tts.js",
   "./tts/worker.js"

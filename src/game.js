@@ -381,7 +381,6 @@ for(const npc of npcList) addNameTag(npc.group,npc.name,npc.voice==="male"?"#a8c
 
 let activeNpc=npcList[0];
 let activeTarget=null;
-let activeTarget=null;
 let started=false, talking=false, speaking=false;
 let currentNode="start", yaw=0, pitch=0, moveX=0, moveY=0;
 let lookId=null, lastX=0, lastY=0, lastTime=0;
@@ -543,8 +542,8 @@ function animate(){
     const speed=moving?3.1:0;
     camera.position.addScaledVector(forward,-moveY*speed*dt);
     camera.position.addScaledVector(right,moveX*speed*dt);
-    camera.position.x=THREE.MathUtils.clamp(camera.position.x,-49,49);
-    camera.position.z=THREE.MathUtils.clamp(camera.position.z,-59,59);
+    camera.position.x=THREE.MathUtils.clamp(camera.position.x,-74,74);
+    camera.position.z=THREE.MathUtils.clamp(camera.position.z,-76,76);
     camera.position.y=1.68+(moving?Math.sin(t*10)*.018:0);
     camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
     let closest=null, closestDistance=3.8;

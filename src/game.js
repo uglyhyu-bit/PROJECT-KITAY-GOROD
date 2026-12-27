@@ -446,7 +446,7 @@ async function choose(option,button){
 }
 function endConversation(){
   speechSynthesis.cancel(); activeUtterance=null;
-  if(currentAudio){currentAudio.pause();currentAudio.currentTime=0;currentAudio=null;} activeUtterance=null;
+  activeUtterance=null;
   talking=false; speaking=false;
   talk.style.display="none"; controls.style.display="flex";
   choices.innerHTML="";

@@ -16,6 +16,11 @@ let session, accent, omograph, config;
 const status = (text, progress) => postMessage({ type: "status", text, progress });
 const downloads = new Map();
 const cancelledJobs = new Set();
+function wasCancelled(id) {
+  if (!cancelledJobs.has(id)) return false;
+  cancelledJobs.delete(id);
+  return true;
+}
 function reportDownloads(label) {
   let received = 0;
   let total = 0;
@@ -250,17 +255,17 @@ async function speak({ id, text, voice, speed, pitchShift = 0, pitchRange = 1 })
   let phonemeTime = 0;
   let modelTime = 0;
   for (let index = 0; index < list.length; index++) {
-    if (cancelledJobs.has(id)) return;
+    if (wasCancelled(id)) return;
     let mark = performance.now();
     const stressed = await resolveHomographs(list[index]);
-    if (cancelledJobs.has(id)) return;
+    if (wasCancelled(id)) return;
     const utterances = sentences(stressed).flatMap(fit);
     phonemeTime += performance.now() - mark;
     for (const phones of utterances) {
-      if (cancelledJobs.has(id)) return;
+      if (wasCancelled(id)) return;
       mark = performance.now();
       const audio = await synthesize(phones, voice, speed, pitchShift, pitchRange);
-      if (cancelledJobs.has(id)) return;
+      if (wasCancelled(id)) return;
       modelTime += performance.now() - mark;
       chunks.push(audio);
       const heard = audio.slice();
@@ -279,7 +284,7 @@ async function speak({ id, text, voice, speed, pitchShift = 0, pitchRange = 1 })
       );
     }
   }
-  if (cancelledJobs.has(id)) { cancelledJobs.delete(id); return; }
+  if (wasCancelled(id)) { cancelledJobs.delete(id); return; }
   if (!chunks.length) {
     postMessage({ type: "error", id, message: RUSSIAN_ONLY, plain: true });
     return;

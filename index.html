@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#090b10">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>КИТАЙ-ГОРОД — 0.10.0</title>
+<title>КИТАЙ-ГОРОД — 0.11.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b10;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
@@ -33,7 +33,7 @@ button{border:0;border-radius:16px;background:#dce8f8;color:#101722;padding:14px
 .npc-row.active{background:#ffffff18}.npc-row.active b{color:#b9e6c6}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block}.pink{background:#f0a8c8}.violet{background:#bca5ff}.blue{background:#8fc4ff}
 .roster-note{font-size:9px;line-height:1.35;color:#8294a9;margin-top:7px}
-#minimap{position:absolute;right:14px;top:104px;width:112px;height:112px;border-radius:18px;border:1px solid #ffffff2a;background:radial-gradient(circle,#253346 1px,#111a27 2px);background-size:12px 12px;box-shadow:0 12px 30px #0005;pointer-events:none;overflow:hidden;z-index:2}
+#minimap{position:absolute;right:14px;top:104px;width:150px;height:150px;border-radius:18px;border:1px solid #ffffff2a;background:#101722ed;box-shadow:0 12px 30px #0005;pointer-events:none;overflow:hidden;z-index:2}#mapCanvas{display:block;width:100%;height:100%}
 .map-label{position:absolute;top:7px;left:8px;font-size:8px;letter-spacing:.1em;color:#aabbd0}
 .map-cross{position:absolute;left:50%;top:50%;width:1px;height:72px;background:#ffffff22;transform:translate(-50%,-50%)}
 .map-pin,.map-player{position:absolute;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:9px;font-weight:700;color:#101722}
@@ -48,7 +48,7 @@ button{border:0;border-radius:16px;background:#dce8f8;color:#101722;padding:14px
 <body>
 <div id="game"></div>
 <div id="hud">
- <div class="top"><div class="pill">PROJECT: КИТАЙ-ГОРОД</div><div class="pill">ВЕРСИЯ 0.10.0</div></div>
+ <div class="top"><div class="pill">PROJECT: КИТАЙ-ГОРОД</div><div class="pill">ВЕРСИЯ 0.11.0</div></div>
  <div id="hint">Парк «Горка» → новые кварталы Китай-города</div>
  <aside id="roster">
   <div class="roster-title">ЛЮДИ В ПАРКЕ</div>
@@ -57,14 +57,14 @@ button{border:0;border-radius:16px;background:#dce8f8;color:#101722;padding:14px
   <div class="npc-row" id="даня-row"><span class="dot blue"></span><span>Даня</span><b id="даня-distance">рядом</b></div>
   <div class="roster-note">Подойди к персонажу и нажми «Поговорить»</div>
  </aside>
- <div id="minimap"><div class="map-label">СХЕМА РАЙОНА</div><div class="map-cross"></div><span class="map-pin pin-n">Н</span><span class="map-pin pin-l">Л</span><span class="map-pin pin-d">Д</span><span class="map-player">●</span></div>
+ <div id="minimap"><canvas id="mapCanvas" width="300" height="300" aria-label="Мини-карта района"></canvas></div>
  <div id="fatal"></div><div id="cross"></div><div id="near">Подойди ближе, чтобы поговорить</div>
  <div id="controls"><div id="joy"><div id="stick"></div></div><div id="look">ВОДИ ПАЛЬЦЕМ ПО ЭКРАНУ<br>ЧТОБЫ ОСМОТРЕТЬСЯ</div></div>
  <div id="talk"><div id="speaker">НАСТЯ · ПАРК «ГОРКА»</div><div id="line"></div><div id="choices"></div></div>
 </div>
 <div id="start"><div class="panel"><h1>КИТАЙ-ГОРОД</h1><div class="sub">Открытый 3D-мир от первого лица.<br>Парк «Горка» и первые кварталы Китай-города.</div><button id="play">ВОЙТИ В МИР</button><div class="small">Голоса загружаются при первом запуске. Управление: левый круг — движение, свайп по экрану — обзор.</div></div></div>
 <script type="module">
-import("./src/game.js?v=0.10.0").catch(error=>{
+import("./src/game.js?v=0.11.0").catch(error=>{
  const panel=document.getElementById("fatal");
  panel.style.display="block";
  panel.textContent="Не удалось запустить игровой модуль: "+(error?.message||error);

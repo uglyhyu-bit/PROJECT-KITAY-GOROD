@@ -1,0 +1,21 @@
+name: Validate game module
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check src/game.js
+      - name: Verify required game features
+        run: |
+          grep -q 'name:"ЛЕРА"' src/game.js
+          grep -q 'name:"ДАНЯ"' src/game.js
+          grep -q 'ЛЮДИ В ПАРКЕ' index.html

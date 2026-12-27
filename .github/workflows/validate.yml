@@ -23,7 +23,8 @@ jobs:
           set -e
           grep -q 'name:"ЛЕРА"' src/game.js
           grep -q 'name:"ДАНЯ"' src/game.js
-          grep -q 'ЛЮДИ В ПАРКЕ' index.html
+          ! grep -q 'ЛЮДИ В ПАРКЕ' index.html
+          ! grep -q 'id="roster"' index.html
           grep -q 'cancelledJobs' tts/worker.js
           grep -q 'export function stopTTS' src/tts.js
           test "$(grep -c 'for(const npc of \[lera,danya\])' src/game.js)" -eq 1

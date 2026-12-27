@@ -1,9 +1,10 @@
-const CACHE_NAME = "kitay-gorod-06";
+const CACHE_NAME = "kitay-gorod-07";
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./src/game.js"
+  "./src/game.js",
+  "./src/game.js?v=0.6"
 ];
 
 self.addEventListener("install", event => {

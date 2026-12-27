@@ -98,14 +98,31 @@ export function buildCity(scene, THREE) {
   box(-29,1.8,-62,.5,3.6,4.2,0x8c8173);
   box(-17,1.8,-62,.5,3.6,4.2,0x8c8173);
   box(-23,3.55,-62,12.5,.5,4.2,0x756b60);
-  target("Старый двор","Вход в небольшой внутренний дворик нового квартала.",-23,-57,"courtyard");
+  // Courtyard paving and details visible after entering through the arch.
+  box(-23,.01,-62,12,.12,11,0x8c887f,{shadow:false});
+  box(-23,1.55,-67.3,11.8,3.1,.25,0x8c8173);
+  box(-28.8,1.55,-62,.25,3.1,10.5,0x8c8173);
+  box(-17.2,1.55,-62,.25,3.1,10.5,0x8c8173);
+  box(-23,.65,-63.8,2.2,.16,.65,0x80563b);
+  box(-23,1.02,-63.55,2.2,.62,.12,0x80563b);
+  for(const x of [-26,-20]){cylinder(x,.35,-60,.65,.7,0x777b72);const crown=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat(0x365b3c));crown.position.set(x,1.35,-60);crown.scale.set(.8,1,.8);scene.add(crown);}
+  target("Старый двор","Войти во внутренний дворик.",-23,-57,"courtyard");
 
-  // Visible coffee kiosk facing the plaza.
-  box(23,1.65,-57,6,3.3,5,0x71675d);
-  box(23,3.35,-57,6.3,.22,5.3,0x343a40);
-  box(23,1.55,-54.42,4.5,1.9,.12,0x263e49);
-  box(23,2.85,-54.3,5.2,.42,.14,0xd8c6a5);
-  target("Кофейня","Небольшая кофейня на площади нового квартала.",23,-53.8,"cafe");
+  // Walk-in coffee shop: floor, side/rear walls and roof leave the south doorway open.
+  box(23,.02,-57,6,.16,5,0x766b60,{shadow:false});
+  box(20,1.65,-57,.18,3.3,5,0x71675d);
+  box(26,1.65,-57,.18,3.3,5,0x71675d);
+  box(23,1.65,-59.5,6,3.3,.18,0x71675d);
+  box(23,3.32,-57,6.2,.22,5.2,0x343a40);
+  box(21.3,1.45,-54.55,2.5,1.5,.14,0x263e49);
+  box(24.8,1.45,-54.55,2.3,1.5,.14,0x263e49);
+  box(23,2.85,-54.42,5.2,.42,.14,0xd8c6a5);
+  // Interior counter, menu board, stools and warm lighting.
+  box(23,1.05,-58.2,3.6,.18,.75,0x594638);
+  box(23,1.42,-58.2,3.6,.58,.12,0x8c7157);
+  box(24.8,2.35,-59.35,1.45,.9,.08,0x25313a);
+  for(const x of [21.5,23,24.5]){cylinder(x,.48,-56.9,.18,.8,0x343a40);cylinder(x,.9,-56.9,.32,.12,0x8c7157);}
+  target("Кофейня","Войти в кофейню и осмотреть интерьер.",23,-53.8,"cafe");
 
   // Information board near the gateway.
   box(0,1.55,-51.8,2.8,3.1,.3,0x394b55);

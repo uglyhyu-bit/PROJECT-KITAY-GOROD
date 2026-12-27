@@ -536,13 +536,6 @@ function animate(){
       for(const leg of parts.legs) leg.mesh.rotation.z=armSafeLegSwing(t,parts,leg);
     }
   }
-  for(const npc of [lera,danya]){
-    const parts=npc.group.userData.animationParts;
-    if(parts){
-      for(const arm of parts.arms) arm.mesh.rotation.z=arm.base+Math.sin(t*2.2+(arm.side>0?Math.PI:0))*.045;
-      for(const leg of parts.legs) leg.mesh.rotation.z=parts.arms.length?Math.sin(t*1.6+(leg.side>0?Math.PI:0))*.018:0;
-    }
-  }
   for(const npc of npcList){
     const eyes=npc.group.userData.eyeMeshes||[];
     const phase=(t+(npc.name==="ЛЕРА" ? .7 : npc.name==="ДАНЯ" ? 1.4 : 0))%4.6;

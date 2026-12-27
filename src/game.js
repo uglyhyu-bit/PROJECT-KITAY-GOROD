@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { initTTS, sayTTS, stopTTS } from "./tts.js";
+import { buildCity } from "./city.js";
 
 const $ = id => document.getElementById(id);
 const root = $("game"), start = $("start"), play = $("play");
@@ -142,7 +143,7 @@ for(const [x,z] of [[-8,5],[8,-7],[-9,-12],[9,15]]){
   for(let k=0;k<5;k++) sphere(scene,x+Math.cos(k*1.25)*.35,.55,z+Math.sin(k*1.25)*.35,.35,.42,.35,0x426b43,9);
 }
 
-// Настя: отдельные детали тела, волосы, лицо, одежда и обувь
+// Расширение города: улицы, фасады, двор, кофейня и точки взаимодействия.\nconst cityTargets = buildCity(scene, THREE);\n\n// Настя: отдельные детали тела, волосы, лицо, одежда и обувь
 const nastya=new THREE.Group(); nastya.position.set(0,0,-3.8); scene.add(nastya);
 const body=new THREE.Group(); nastya.add(body);
 cylinder(body,0,.93,0,.3,.34,.95,0x252a35,12);
@@ -370,7 +371,7 @@ const npcList=[
 ];
 for(const npc of npcList) addNameTag(npc.group,npc.name,npc.voice==="male"?"#a8c9f4":"#f2b9d5");
 
-let activeNpc=npcList[0];
+let activeNpc=npcList[0];\nlet activeTarget=null;
 let started=false, talking=false, speaking=false;
 let currentNode="start", yaw=0, pitch=0, moveX=0, moveY=0;
 let lookId=null, lastX=0, lastY=0, lastTime=0;
@@ -450,7 +451,7 @@ play.addEventListener("click",()=>{
 near.style.pointerEvents="auto";
 near.style.cursor="pointer";
 near.textContent="НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ";
-near.addEventListener("click",beginConversation);
+near.addEventListener("click",()=>{\n  if(activeNpc) beginConversation();\n  else if(activeTarget){\n    const hint=$("hint");\n    if(hint) hint.textContent=activeTarget.description;\n    if(activeTarget.kind==="cafe") line.textContent="Кофейня пока закрыта для входа — интерьер добавим следующим этапом.";\n    else if(activeTarget.kind==="courtyard") line.textContent="Двор отмечен как точка исследования. Отдельная внутренняя территория ещё в разработке.";\n    else if(activeTarget.kind==="map") line.textContent="Ты изучил схему района. Сейчас доступны парк и окружающие кварталы.";\n    else line.textContent=activeTarget.description;\n    near.textContent="ОСМОТРЕНО · "+activeTarget.name.toUpperCase();\n  }\n});
 
 // Джойстик: ограничение по кругу и корректный сброс даже при отмене касания
 function updateJoy(e){
@@ -493,7 +494,7 @@ function animate(){
   lera.group.position.y=Math.sin(t*1.25+1)*.018;
   danya.group.position.y=Math.sin(t*1.4+2)*.018;
   lera.group.rotation.y=Math.sin(t*.55+1)*.045;
-  danya.group.rotation.y=Math.sin(t*.48+2)*.035;
+  danya.group.rotation.y=Math.sin(t*.48+2)*.035;\n  for(const npc of [lera,danya]){\n    const parts=npc.group.userData.animationParts;\n    if(parts){\n      for(const arm of parts.arms) arm.mesh.rotation.z=arm.base+Math.sin(t*2.2+(arm.side>0?Math.PI:0))*.045;\n      for(const leg of parts.legs) leg.mesh.rotation.z=parts.arms.length?Math.sin(t*1.6+(leg.side>0?Math.PI:0))*.018:0;\n    }\n  }
   for(const npc of npcList){
     const eyes=npc.group.userData.eyeMeshes||[];
     const phase=(t+(npc.name==="ЛЕРА" ? .7 : npc.name==="ДАНЯ" ? 1.4 : 0))%4.6;

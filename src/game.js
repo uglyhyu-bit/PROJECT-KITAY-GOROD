@@ -365,7 +365,7 @@ function addNameTag(group,label,color){
 }
 const npcList=[
   {name:"НАСТЯ",group:nastya,dialogue,voice:"female"},
-  {name:"ЛЕРА",group:lera.group,dialogue:leraDialogue,voice:"female"},
+  {name:"ЛЕРА",group:lera.group,dialogue:leraDialogue,voice:"female_alt"},
   {name:"ДАНЯ",group:danya.group,dialogue:danyaDialogue,voice:"male"}
 ];
 for(const npc of npcList) addNameTag(npc.group,npc.name,npc.voice==="male"?"#a8c9f4":"#f2b9d5");

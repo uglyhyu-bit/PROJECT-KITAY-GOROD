@@ -26,7 +26,9 @@ function reportDownloads(label) {
 }
 
 // Bump when files under assets/ change so browsers refresh cached assets.
-const VERSION = "kitay-ru-1";
+const VERSION = "kitay-ru-2";
+const MODEL_BASE = "https://huggingface.co/egnch/tiny-voca-ru/resolve/main/onnx/";
+const ACCENT_URL = "https://raw.githubusercontent.com/yilbegan/tiny-voca-ru/main/src/tiny_voca_ru/frontend/data/accent.onnx";
 
 async function download(url, label) {
   const key = `${url}?v=${VERSION}`;
@@ -67,12 +69,12 @@ async function fetchBytes(url, label) {
 async function loadPhonemizer() {
   status("Загрузка фонетизатора");
   pyodide = await loadPyodide({ indexURL: PYODIDE });
-  const source = await download("assets/phonemizer.zip", "Загрузка фонетизатора и словаря ударений");
-  status("Запуск фонетизатора");
-  pyodide.unpackArchive(source.buffer, "zip", { extractDir: "/phonemizer" });
-  pyodide.runPython(`
-import json, sys
-sys.path.insert(0, "/phonemizer")
+  status("Подключение русского фонетизатора");
+  await pyodide.loadPackage(["micropip", "numpy"]);
+  await pyodide.runPythonAsync(`
+import micropip
+await micropip.install("tiny-voca-ru==0.2.3")
+import json
 from tiny_voca_ru import frontend
 
 provider = frontend.stress_provider()
@@ -125,24 +127,24 @@ phonemize_json("Разминка.")
 }
 
 async function loadModel() {
-  const metaResponse = await fetch(`assets/config.json?v=${VERSION}`);
-  if (!metaResponse.ok) throw new Error(`config.json: ${metaResponse.status}`);
+  const metaResponse = await fetch(MODEL_BASE + `model.json?v=${VERSION}`);
+  if (!metaResponse.ok) throw new Error(`model.json: ${metaResponse.status}`);
   config = await metaResponse.json();
-  const bytes = await download("assets/model.onnx", "Загрузка модели");
+  config.model = { max_tokens: config.max_tokens, max_frames: config.max_frames };
+  const bytes = await download(MODEL_BASE + "model.onnx", "Загрузка модели");
   status("Запуск модели");
   session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
 }
 
 // Character accent model for OOV words (onnxruntime is not available inside Pyodide).
 async function loadAccent() {
-  const bytes = await download("assets/accent.onnx", "Загрузка модели ударений");
+  const bytes = await download(ACCENT_URL, "Загрузка модели ударений");
   accent = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
 }
 
 // INT8 tiny2.1 contextual homograph resolver.
 async function loadOmograph() {
-  const bytes = await download("assets/omograph.onnx", "Загрузка модели омографов");
-  omograph = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
+  omograph = null;
 }
 
 async function stressUnknownWords(text) {
@@ -160,7 +162,7 @@ async function stressUnknownWords(text) {
 
 async function resolveHomographs(sentence) {
   const { text, queries } = JSON.parse(homographQueries(sentence));
-  if (!queries.length) return accentuateSentence(text, "[]");
+  if (!queries.length || !omograph) return accentuateSentence(text, "[]");
   const chosen = [];
   for (const [start, end, candidates, sequences] of queries) {
     let bestIndex = 0;
@@ -299,7 +301,7 @@ onmessage = async ({ data }) => {
   try {
     if (data.type === "load") {
       downloads.clear();
-      await Promise.all([loadPhonemizer(), loadModel(), loadAccent(), loadOmograph()]);
+      await Promise.all([loadPhonemizer(), loadModel(), loadAccent()]);
       postMessage({ type: "ready", voices: config.voices, sampleRate: config.sample_rate });
     } else if (data.type === "speak") {
       await stressUnknownWords(data.text);

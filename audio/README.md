@@ -1,13 +1,47 @@
-# Human voice recordings
+# Озвучка персонажей — версия 0.7.1
 
-The game now uses prerecorded audio files only. Browser speech synthesis is intentionally disabled.
+В игре используется воспроизведение готовых аудиозаписей. Системный синтез речи iPhone не вызывается.
 
-Add licensed human recordings as MP3 files using these exact paths:
+## Состояние
+Имена файлов и структура озвучки подготовлены, но сами MP3-записи пока не добавлены. Если записи нет, игра оставляет реплику на экране и показывает «НЕТ ЗАПИСИ». Это сделано намеренно: не выдаём синтетический голос или случайный клип за актёрскую озвучку.
 
-- `audio/nastya/start.mp3`, `first.mp3`, `crowd.mp3`, `people.mp3`, `often.mp3`, `danya.mp3`, `meet.mp3`, `bye.mp3`
-- `audio/lera/start.mp3`, `new.mp3`, `nastya.mp3`, `event.mp3`, `people.mp3`, `bye.mp3`
-- `audio/danya/start.mp3`, `nastya.mp3`, `alone.mp3`, `music.mp3`, `often.mp3`, `bye.mp3`
+## Формат
+- MP3, 44.1 kHz.
+- Один файл — одна реплика.
+- Без длинной тишины в начале и конце.
+- Запись должна быть сделана актёром либо предоставлена с явным разрешением на использование в игре.
+- Не клонировать голоса участников речевых датасетов и не пытаться устанавливать их личности.
 
-Each file must contain the matching character's complete Russian dialogue line for that dialogue node. Use original actor recordings or audio whose license explicitly permits redistribution in a game. Keep a small `CREDITS.md` in this folder with the source, creator, license, and link for every third-party recording.
+## Имена файлов
 
-Do not use Common Voice recordings to imitate or clone a speaker. Missing files are silently skipped; the game does not fall back to robotic system TTS.
+### Настя — отдельный женский голос
+- `audio/nastya/start.mp3`
+- `audio/nastya/first.mp3`
+- `audio/nastya/crowd.mp3`
+- `audio/nastya/people.mp3`
+- `audio/nastya/often.mp3`
+- `audio/nastya/danya.mp3`
+- `audio/nastya/meet.mp3`
+- `audio/nastya/bye.mp3`
+
+### Лера — другой женский голос
+- `audio/lera/start.mp3`
+- `audio/lera/new.mp3`
+- `audio/lera/nastya.mp3`
+- `audio/lera/event.mp3`
+- `audio/lera/people.mp3`
+- `audio/lera/bye.mp3`
+
+### Даня — мужской голос
+- `audio/danya/start.mp3`
+- `audio/danya/nastya.mp3`
+- `audio/danya/alone.mp3`
+- `audio/danya/music.mp3`
+- `audio/danya/often.mp3`
+- `audio/danya/bye.mp3`
+
+## Манера исполнения
+Современная разговорная московская речь, энергично и естественно, без дикторской подачи. Сленг — сильный, но не механически в каждой фразе. Настя — открытая и эмоциональная; Лера — более дерзкая, с ироничными подколами; Даня — спокойный и немного сухой.
+
+## Лицензии
+Открытые речевые датасеты не являются готовым набором актёрских реплик. Условия каждого набора нужно соблюдать, включая запреты на клонирование/имитацию голосов и ограничения на повторное распространение. В проект не добавляются случайные записи людей из датасетов.

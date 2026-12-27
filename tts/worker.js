@@ -225,8 +225,8 @@ async function synthesize(phones, voice, speed, pitchShift = 0, pitchRange = 1) 
     stress: integers(phones.stress),
     voice: new ort.Tensor("int64", BigInt64Array.from([BigInt(voice)]), [1]),
     speed: scalar(speed),
-    pitch_shift: scalar(0),
-    pitch_range: scalar(1),
+    pitch_shift: scalar(pitchShift),
+    pitch_range: scalar(pitchRange),
   });
   return output.audio.data;
 }

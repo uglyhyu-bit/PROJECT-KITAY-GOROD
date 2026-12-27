@@ -8,8 +8,8 @@ let nextId = 0;
 const pending = new Map();
 let currentSource = null;
 
-export function initTTS(onStatus = () => {}) {
-  statusHandler = onStatus;
+export function initTTS(onStatus) {
+  if (typeof onStatus === "function") statusHandler = onStatus;
   if (readyPromise) return readyPromise;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return Promise.reject(new Error("Браузер не поддерживает Web Audio"));

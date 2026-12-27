@@ -252,6 +252,7 @@ function renderOptions(node){
     b.addEventListener("click",()=>choose(option,b),{once:true});
     choices.appendChild(b);
   });
+  addEndButton();
 }
 function lockOptions(disabled){
   choices.querySelectorAll("button").forEach(b=>b.disabled=disabled);
@@ -342,7 +343,7 @@ renderer.domElement.addEventListener("pointercancel",stopLook);
 const clock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
-  const t=clock.getElapsedTime(), dt=Math.min(clock.getDelta(),.04);
+  const dt=Math.min(clock.getDelta(),.04), t=clock.elapsedTime;
   nastya.position.y=Math.sin(t*1.5)*.018;
   body.rotation.y=Math.sin(t*.7)*.035;
   if(started&&!talking){

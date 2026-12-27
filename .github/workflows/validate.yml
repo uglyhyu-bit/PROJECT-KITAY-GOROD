@@ -1,4 +1,4 @@
-name: Validate game module
+name: Validate game modules
 on:
   push:
     branches: [main]
@@ -13,9 +13,19 @@ jobs:
         with:
           node-version: 22
       - name: Check JavaScript syntax
-        run: node --check src/game.js
-      - name: Verify required game features
         run: |
+          set -e
+          for file in src/*.js tts/*.js; do
+            node --check "$file"
+          done
+      - name: Verify game modules and regression guards
+        run: |
+          set -e
           grep -q 'name:"ЛЕРА"' src/game.js
           grep -q 'name:"ДАНЯ"' src/game.js
           grep -q 'ЛЮДИ В ПАРКЕ' index.html
+          grep -q 'cancelledJobs' tts/worker.js
+          grep -q 'export function stopTTS' src/tts.js
+          test "$(grep -c 'for(const npc of \[lera,danya\])' src/game.js)" -eq 1
+          grep -q '0.10.0' index.html
+          grep -q 'kitay-gorod-16' sw.js

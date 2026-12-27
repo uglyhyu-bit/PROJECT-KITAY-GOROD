@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { initTTS, sayTTS, stopTTS } from "./tts.js";
 
 const $ = id => document.getElementById(id);
 const root = $("game"), start = $("start"), play = $("play");
@@ -373,31 +374,14 @@ let activeNpc=npcList[0];
 let started=false, talking=false, speaking=false;
 let currentNode="start", yaw=0, pitch=0, moveX=0, moveY=0;
 let lookId=null, lastX=0, lastY=0, lastTime=0;
-let activeUtterance=null;
-
-function voiceFor(profile){
-  const voices=speechSynthesis.getVoices().filter(v=>v.lang && v.lang.toLowerCase().startsWith("ru"));
-  if(!voices.length) return null;
-  const femaleHints=["milena","alena","alyona","anna","irina","katya","female","жен"];
-  const maleHints=["yuri","yuriy","alexander","dmitry","maxim","male","муж"];
-  const hints=profile==="male"?maleHints:femaleHints;
-  const preferred=voices.find(v=>hints.some(h=>v.name.toLowerCase().includes(h)));
-  if(preferred) return preferred;
-  if(voices.length>1) return profile==="male"?voices[voices.length-1]:voices[0];
-  return voices[0];
-}
-function say(text,rate=1,profile="female"){
-  return new Promise(resolve=>{
-    if(!("speechSynthesis" in window)){resolve();return;}
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang="ru-RU"; u.rate=rate; u.pitch=1;
-    const v=voiceFor(profile); if(v) u.voice=v;
-    activeUtterance=u;
-    u.onend=()=>{if(activeUtterance===u)activeUtterance=null;resolve();};
-    u.onerror=()=>{if(activeUtterance===u)activeUtterance=null;resolve();};
-    speechSynthesis.speak(u);
-  });
+async function say(text,rate=1,profile="female"){
+  try {
+    await sayTTS(text,profile,rate);
+  } catch(error) {
+    const hint=$("hint");
+    if(hint) hint.textContent="Озвучка пока недоступна — диалог можно читать на экране.";
+    console.warn("Russian TTS error",error);
+  }
 }
 function setSpeaker(name){$("speaker").textContent=name;}
 function renderOptions(node){
@@ -445,8 +429,7 @@ async function choose(option,button){
   renderOptions(node);
 }
 function endConversation(){
-  speechSynthesis.cancel(); activeUtterance=null;
-  activeUtterance=null;
+  stopTTS();
   talking=false; speaking=false;
   talk.style.display="none"; controls.style.display="flex";
   choices.innerHTML="";
@@ -459,7 +442,10 @@ function addEndButton(){
 }
 play.addEventListener("click",()=>{
   started=true; start.style.display="none";
-  // Человеческие записи загружаются при начале диалога.
+  const hint=$("hint");
+  if(hint) hint.textContent="Загружаю естественные русские голоса…";
+  initTTS(message=>{if(hint) hint.textContent=message;})
+    .catch(error=>{if(hint) hint.textContent="Озвучка не загрузилась; диалоги доступны текстом."; console.warn("TTS init error",error);});
 });
 near.style.pointerEvents="auto";
 near.style.cursor="pointer";

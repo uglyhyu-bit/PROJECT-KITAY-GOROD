@@ -401,6 +401,8 @@ for(const npc of npcList) addNameTag(npc.group,npc.name,npc.voice==="male"?"#a8c
 
 let activeNpc=npcList[0];
 let activeTarget=null;
+let insideLocation=null;
+let returnPosition=null;
 let started=false, talking=false, speaking=false;
 let currentNode="start", yaw=0, pitch=0, moveX=0, moveY=0;
 let lookId=null, lastX=0, lastY=0, lastTime=0;
@@ -474,17 +476,36 @@ function addEndButton(){
 near.style.pointerEvents="auto";
 near.style.cursor="pointer";
 near.textContent="НАЖМИ, ЧТОБЫ ПОГОВОРИТЬ";
+function enterLocation(target){
+  returnPosition=camera.position.clone();
+  insideLocation=target.kind;
+  if(target.kind==="cafe") camera.position.set(23,1.68,-55.9);
+  else if(target.kind==="courtyard") camera.position.set(-23,1.68,-60.2);
+  yaw=0; pitch=0;
+  const hint=$("hint"); if(hint) hint.textContent=target.kind==="cafe"?"Кофейня · осмотри стойку и интерьер":"Старый двор · осмотрись во дворе";
+  near.textContent="ВЫЙТИ НАРУЖУ";
+}
+function leaveLocation(){
+  if(!returnPosition)return;
+  camera.position.copy(returnPosition);
+  returnPosition=null; insideLocation=null;
+  const hint=$("hint"); if(hint) hint.textContent="Ты вернулся на улицу.";
+  activeTarget=null;
+}
 near.addEventListener("click",()=>{
-  if(activeNpc) beginConversation();
-  else if(activeTarget){
-    const hint=$("hint");
-    if(hint) hint.textContent=activeTarget.description;
-    if(activeTarget.kind==="cafe") line.textContent="Кофейня пока закрыта для входа — интерьер добавим следующим этапом.";
-    else if(activeTarget.kind==="courtyard") line.textContent="Двор отмечен как точка исследования. Отдельная внутренняя территория ещё в разработке.";
-    else if(activeTarget.kind==="map") line.textContent="Ты изучил схему района. Сейчас доступны парк и окружающие кварталы.";
-    else line.textContent=activeTarget.description;
-    near.textContent="ОСМОТРЕНО · "+activeTarget.name.toUpperCase();
+  if(insideLocation){leaveLocation();return;}
+  if(activeNpc){beginConversation();return;}
+  if(!activeTarget)return;
+  const hint=$("hint"); if(hint) hint.textContent=activeTarget.description;
+  if(activeTarget.kind==="cafe"||activeTarget.kind==="courtyard"){
+    const target=activeTarget; enterLocation(target); return;
   }
+  if(activeTarget.kind==="map"){
+    if(hint) hint.textContent="Карта района: улицы и здания показаны на мини-карте справа.";
+  } else if(activeTarget.kind==="gate"){
+    if(hint) hint.textContent="Ты у входа в квартал. Впереди городские улицы и площадь.";
+  } else if(hint) hint.textContent=activeTarget.description;
+  near.textContent="ОСМОТРЕНО · "+activeTarget.name.toUpperCase();
 });
 
 // Джойстик: ограничение по кругу и корректный сброс даже при отмене касания
@@ -520,6 +541,40 @@ renderer.domElement.addEventListener("pointercancel",stopLook);
 
 // Небольшие естественные движения персонажа
 const clock=new THREE.Clock();
+const mapCanvas=$("mapCanvas"), mapCtx=mapCanvas?.getContext("2d");
+function drawMinimap(){
+  if(!mapCtx)return;
+  const ctx=mapCtx, w=mapCanvas.width, h=mapCanvas.height, scale=w/150;
+  ctx.clearRect(0,0,w,h); ctx.fillStyle="#111a27"; ctx.fillRect(0,0,w,h);
+  const sx=x=>(x+75)*scale, sy=z=>(z+75)*scale;
+  // District roads and sidewalks, mapped from the same world coordinate system.
+  ctx.fillStyle="#303b47";
+  ctx.fillRect(sx(-59),sy(-52),118*scale,8*scale);
+  ctx.fillRect(sx(-59),sy(44),118*scale,8*scale);
+  ctx.fillRect(sx(-52),sy(-44),8*scale,88*scale);
+  ctx.fillRect(sx(44),sy(-44),8*scale,88*scale);
+  ctx.fillStyle="#b8b3a8";
+  ctx.fillRect(sx(-56),sy(-43),112*scale,2.1*scale);
+  ctx.fillRect(sx(-56),sy(41),112*scale,2.1*scale);
+  ctx.fillRect(sx(-43),sy(-42),2.1*scale,84*scale);
+  ctx.fillRect(sx(41),sy(-42),2.1*scale,84*scale);
+  // Park paths.
+  ctx.fillStyle="#657d5d"; ctx.fillRect(sx(-18),sy(-24),36*scale,48*scale);
+  ctx.fillStyle="#c1b9aa"; ctx.fillRect(sx(-2.75),sy(-24),5.5*scale,48*scale); ctx.fillRect(sx(-18),sy(-2.1),36*scale,4.2*scale);
+  // Building footprints follow the city block coordinates.
+  ctx.fillStyle="#777e83";
+  for(let i=0;i<8;i++){const side=i%2===0?-1:1,x=side*22,z=-28+Math.floor(i/2)*18;ctx.fillRect(sx(x-4.5),sy(z-5.5),9*scale,11*scale);}
+  for(const x of [-34,-12,12,34]){ctx.fillRect(sx(x-9),sy(-73),18*scale,14*scale);ctx.fillRect(sx(x-9),sy(59),18*scale,14*scale);}
+  for(const z of [-28,0,28]){ctx.fillRect(sx(-73),sy(z-9),14*scale,18*scale);ctx.fillRect(sx(59),sy(z-9),14*scale,18*scale);}
+  // Courtyard and cafe markers.
+  ctx.fillStyle="#c9a878";ctx.fillRect(sx(-29),sy(-68),13*scale,13*scale);ctx.fillRect(sx(20),sy(-59),6*scale,5*scale);
+  const pin=(x,z,color,label)=>{ctx.beginPath();ctx.fillStyle=color;ctx.arc(sx(x),sy(z),5.2*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle="#101722";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,sx(x),sy(z));};
+  pin(nastya.position.x,nastya.position.z,"#f0a8c8","Н"); pin(lera.group.position.x,lera.group.position.z,"#bca5ff","Л"); pin(danya.group.position.x,danya.group.position.z,"#8fc4ff","Д");
+  const px=sx(camera.position.x), py=sy(camera.position.z);
+  ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle="#ffffff";ctx.strokeStyle="#6db7ff";ctx.lineWidth=2.2*scale;
+  ctx.beginPath();ctx.moveTo(0,-8*scale);ctx.lineTo(5*scale,6*scale);ctx.lineTo(0,3*scale);ctx.lineTo(-5*scale,6*scale);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+  ctx.fillStyle="#aabbd0";ctx.font="bold 10px sans-serif";ctx.textAlign="left";ctx.fillText("РАЙОН",10,18);
+}
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04), t=clock.elapsedTime;
@@ -575,6 +630,8 @@ function animate(){
       if(row) row.classList.toggle("active",distance<3.8);
     }
   }
+  drawMinimap();
+  if(insideLocation){near.style.display="block";near.textContent="ВЫЙТИ НАРУЖУ";}
   renderer.render(scene,camera);
 }
 animate();

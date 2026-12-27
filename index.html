@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#090b10">
 <link rel="manifest" href="./manifest.webmanifest">
-<title>КИТАЙ-ГОРОД — 0.7.2</title>
+<title>КИТАЙ-ГОРОД — 0.8.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b10;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
@@ -48,7 +48,7 @@ button{border:0;border-radius:16px;background:#dce8f8;color:#101722;padding:14px
 <body>
 <div id="game"></div>
 <div id="hud">
- <div class="top"><div class="pill">PROJECT: КИТАЙ-ГОРОД</div><div class="pill">ВЕРСИЯ 0.7.2</div></div>
+ <div class="top"><div class="pill">PROJECT: КИТАЙ-ГОРОД</div><div class="pill">ВЕРСИЯ 0.8.0</div></div>
  <div id="hint">Парк «Горка» · три персонажа, три истории</div>
  <aside id="roster">
   <div class="roster-title">ЛЮДИ В ПАРКЕ</div>
@@ -62,9 +62,9 @@ button{border:0;border-radius:16px;background:#dce8f8;color:#101722;padding:14px
  <div id="controls"><div id="joy"><div id="stick"></div></div><div id="look">ВОДИ ПАЛЬЦЕМ ПО ЭКРАНУ<br>ЧТОБЫ ОСМОТРЕТЬСЯ</div></div>
  <div id="talk"><div id="speaker">НАСТЯ · ПАРК «ГОРКА»</div><div id="line"></div><div id="choices"></div></div>
 </div>
-<div id="start"><div class="panel"><h1>КИТАЙ-ГОРОД</h1><div class="sub">Открытый 3D-мир от первого лица.<br>Первая тестовая локация — парк «Горка».</div><button id="play">ВОЙТИ В МИР</button><div class="small">Для запуска звука нажми «Войти». Управление: левый круг — движение, свайп по экрану — обзор.</div></div></div>
+<div id="start"><div class="panel"><h1>КИТАЙ-ГОРОД</h1><div class="sub">Открытый 3D-мир от первого лица.<br>Первая тестовая локация — парк «Горка».</div><button id="play">ВОЙТИ В МИР</button><div class="small">Голоса загружаются при первом запуске. Управление: левый круг — движение, свайп по экрану — обзор.</div></div></div>
 <script type="module">
-import("./src/game.js?v=0.7.2").catch(error=>{
+import("./src/game.js?v=0.8.0").catch(error=>{
  const panel=document.getElementById("fatal");
  panel.style.display="block";
  panel.textContent="Не удалось запустить игровой модуль: "+(error?.message||error);

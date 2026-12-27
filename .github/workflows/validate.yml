@@ -28,8 +28,8 @@ jobs:
           grep -q 'cancelledJobs' tts/worker.js
           grep -q 'export function stopTTS' src/tts.js
           test "$(grep -c 'for(const npc of \[lera,danya\])' src/game.js)" -eq 1
-          grep -q '0.13.0' index.html
-          grep -q 'kitay-gorod-19' sw.js
+          grep -q '0.14.0' index.html
+          grep -q 'kitay-gorod-20' sw.js
           grep -q 'id="mapCanvas"' index.html
           grep -q 'function drawMinimap' src/game.js
           grep -q 'function enterLocation' src/game.js

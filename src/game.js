@@ -571,7 +571,7 @@ function drawMinimap(){
   const pin=(x,z,color,label)=>{ctx.beginPath();ctx.fillStyle=color;ctx.arc(sx(x),sy(z),5.2*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle="#101722";ctx.font="bold 8px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(label,sx(x),sy(z));};
   pin(nastya.position.x,nastya.position.z,"#f0a8c8","Н"); pin(lera.group.position.x,lera.group.position.z,"#bca5ff","Л"); pin(danya.group.position.x,danya.group.position.z,"#8fc4ff","Д");
   const px=sx(camera.position.x), py=sy(camera.position.z);
-  ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle="#ffffff";ctx.strokeStyle="#6db7ff";ctx.lineWidth=2.2*scale;
+  ctx.save();ctx.translate(px,py);ctx.rotate(-yaw);ctx.fillStyle="#ffffff";ctx.strokeStyle="#6db7ff";ctx.lineWidth=2.2*scale;
   ctx.beginPath();ctx.moveTo(0,-8*scale);ctx.lineTo(5*scale,6*scale);ctx.lineTo(0,3*scale);ctx.lineTo(-5*scale,6*scale);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
   ctx.fillStyle="#aabbd0";ctx.font="bold 10px sans-serif";ctx.textAlign="left";ctx.fillText("РАЙОН",10,18);
 }
